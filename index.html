@@ -688,13 +688,25 @@ function trfPos(a){              // Koppeln seit letztem Update
 async function pollTraffic(){
   if (!trfOn || trfBusy) return;
   if (!navigator.onLine){ $('trfSt').textContent = 'Offline – kein ADS-B.'; return; }
-  const f = focusPoint(); if (!f){ $('trfSt').textContent = 'Näher heranzoomen oder Position aktivieren.'; return; }
+  let f = focusPoint(), r = Number($('trfR').value);
+  if (!f){ f = [8.2, 46.8]; r = Math.max(r, 120); }      // ohne Position/Zoom: ganze Schweiz
   trfBusy = true;
-  const prov = $('trfProv').value, r = Number($('trfR').value);
+  let prov = $('trfProv').value;
   try {
-    const res = await fetchT(PROV[prov](f[1].toFixed(4), f[0].toFixed(4), r), {}, 8000);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const j = await res.json();
+    let j = null, how = '';
+    // 1. über eigene Netlify Function (kein CORS-Problem, Fallback zwischen Anbietern)
+    try {
+      const res = await fetchT(`/.netlify/functions/adsb?lat=${f[1].toFixed(4)}&lon=${f[0].toFixed(4)}&r=${r}&prov=${prov}`, {}, 15000);
+      const jj = await res.json().catch(() => null);
+      if (res.ok && jj && Array.isArray(jj.ac)){ j = jj; prov = jj.prov; how = 'Server'; }
+      else if (jj && jj.error) throw new Error(jj.error + (jj.errors ? ' (' + jj.errors.join('; ') + ')' : ''));
+    } catch(e){ if (!/Failed|NetworkError|abort/i.test(String(e))) $('trfSt').textContent = 'Server: ' + (e.message || e); }
+    // 2. direkt (falls die Function fehlt)
+    if (!j){
+      const res = await fetchT(PROV[prov](f[1].toFixed(4), f[0].toFixed(4), r), {}, 8000);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      j = await res.json(); how = 'direkt';
+    }
     const list = j.ac || j.aircraft || [];
     const hide = $('ownHex').value.trim().toLowerCase();
     const now = Date.now(), seen = new Set();
@@ -723,9 +735,9 @@ async function pollTraffic(){
     }
     for (const [hex, a] of traffic) if (!seen.has(hex) && now - a.t > 60000){ viewer.entities.remove(a.ent); traffic.delete(hex); }
     styleTraffic();
-    $('trfSt').textContent = `${seen.size} Flugzeuge (${prov}) · ${new Date().toLocaleTimeString('de-CH')}`;
+    $('trfSt').textContent = `${seen.size} Flugzeuge in ${r} NM (${prov}, ${how}) · ${new Date().toLocaleTimeString('de-CH')}`;
   } catch(e){
-    $('trfSt').textContent = `Fehler bei ${prov}: ${e.message || e}. Anderen Anbieter wählen.`;
+    $('trfSt').textContent = `ADS-B nicht erreichbar: ${e.message || e}. Bei „Failed to fetch“ blockiert der Anbieter den Browser – Function-Deploy prüfen.`;
   }
   trfBusy = false;
 }

@@ -1,5 +1,5 @@
 // Swiss 3D Moving Map – Service Worker (Offline-Betrieb)
-const V = 'v4.0';
+const V = 'v4.1';
 const SHELL = 'smm-shell-' + V, TILES = 'smm-tiles', DATA = 'smm-data';
 const TILE_HOSTS = ['wmts.geo.admin.ch', '3d.geo.admin.ch'];
 const strip = u => { const x = new URL(u); return x.origin + x.pathname; };
