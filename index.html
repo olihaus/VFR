@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Swiss 3D Moving Map</title>
+<link rel="stylesheet" href="cesium/Widgets/widgets.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0d1117">
+<style>
+:root{--bg:#0d1117;--panel:rgba(13,17,23,.9);--ink:#e6edf3;--mut:#8b98a5;--acc:#2fd3ff;--mag:#ff4fd8;--warn:#ffb400;--red:#ff4b4b;--ok:#3ddc84}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#map{position:absolute;inset:0}
+.cesium-viewer-bottom{display:none}
+button,select,input{font:inherit;color:inherit}
+button,select{background:#1f2933;border:1px solid #33414e;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+input[type=text]{background:#0b1016;border:1px solid #33414e;border-radius:8px;padding:8px;width:100%;font-size:16px}
+button.on{background:var(--acc);color:#001018;border-color:var(--acc);font-weight:600}
+#hud{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;gap:2px;justify-content:center;pointer-events:none;padding:8px}
+.cell{background:var(--panel);padding:6px 12px;min-width:84px;text-align:center;border-radius:6px}
+.cell b{display:block;font:600 22px/1.1 ui-monospace,Menlo,monospace;color:var(--acc)}
+.cell span{font-size:11px;color:var(--mut)}
+b.low{color:var(--red)!important}
+#alerts{position:absolute;top:calc(66px + env(safe-area-inset-top,0));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;pointer-events:none;width:min(560px,calc(100% - 20px))}
+.al{padding:7px 12px;border-radius:6px;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.al.r{background:#c81e1e;color:#fff}.al.a{background:#ffb400;color:#111}.al.i{background:#1f6fff;color:#fff}
+.al small{font-weight:400;opacity:.9;margin-left:auto}
+#asp{position:absolute;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0));max-width:min(460px,calc(100% - 20px));background:var(--panel);border-radius:8px;padding:10px 12px;font-size:13px}
+#asp h4{margin:0 0 3px;font-size:11px;color:var(--mut);font-weight:500}
+.row{display:flex;gap:8px;align-items:baseline;padding:2px 0}
+.tag{font:700 11px/1 ui-monospace,monospace;padding:3px 5px;border-radius:4px;color:#000;flex:none;min-width:22px;text-align:center}
+.lim{color:var(--mut);margin-left:auto;white-space:nowrap;font-family:ui-monospace,monospace;font-size:12px}
+#panel{position:absolute;top:calc(66px + env(safe-area-inset-top,0));right:10px;width:310px;max-height:calc(100% - 140px);overflow:auto;background:var(--panel);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+#panel.hide{display:none}
+#panel h3{margin:0 0 4px;font-size:12px;color:var(--mut);font-weight:600}
+.grp{display:flex;flex-wrap:wrap;gap:6px}
+.grp button{flex:1 1 auto}
+label.chk{display:flex;align-items:center;gap:8px;padding:3px 0}
+label.chk i{width:14px;height:14px;border-radius:3px;display:inline-block;flex:none}
+label.chk em{margin-left:auto;color:var(--mut);font-style:normal;font-size:12px}
+input[type=range]{width:100%}
+select{width:100%}
+.val{float:right;color:var(--acc);font-family:ui-monospace,monospace}
+#toggle{position:absolute;top:calc(14px + env(safe-area-inset-top,0));right:10px;z-index:5}
+.st{font-size:12px;color:var(--mut)}
+#info{position:absolute;display:none;background:var(--panel);border:1px solid #33414e;border-radius:8px;padding:10px 12px;font-size:13px;max-width:300px}
+#info b{color:var(--acc)}
+#info hr{border:0;border-top:1px solid #33414e}
+.warn{color:var(--warn);font-size:11px}
+a{color:var(--acc)}
+#net{position:absolute;top:calc(14px + env(safe-area-inset-top,0));left:10px;z-index:5;background:var(--panel);border-radius:6px;padding:6px 10px;font:600 12px ui-monospace,monospace;pointer-events:none}
+#net.off{background:#c81e1e;color:#fff}
+progress{accent-color:var(--acc);height:10px}
+.nl{padding:6px 4px;border-bottom:1px solid #26313b;cursor:pointer;font-size:12px}
+.nl:hover{background:#18212a}.nl b{color:var(--ink)}.nl small{color:var(--mut)}
+.dabs{background:#ff1744;color:#fff;border-radius:4px;padding:1px 4px;font-size:10px;font-weight:700;margin-left:4px}
+pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-height:220px;overflow:auto;margin:6px 0 0;background:#0b1016;padding:6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="hud">
+  <div class="cell"><b id="gs">---</b><span>GS kt</span></div>
+  <div class="cell"><b id="trk">---</b><span>TRK °</span></div>
+  <div class="cell"><b id="alt">-----</b><span>ALT ft</span></div>
+  <div class="cell"><b id="vs">---</b><span>VS ft/min</span></div>
+  <div class="cell"><b id="agl">-----</b><span>AGL ft</span></div>
+</div>
+<div id="alerts"></div>
+<div id="net">ONLINE</div>
+<button id="toggle">☰ Menü</button>
+
+<div id="panel">
+  <div>
+    <h3>Positionsquelle</h3>
+    <div class="grp">
+      <button id="srcGps">GPS</button><button id="srcDemo">Demo-Flug</button><button id="srcOff" class="on">Aus</button>
+    </div>
+    <div style="margin-top:6px">Zeitraffer Demo <span class="val" id="warpV">×4</span>
+      <input type="range" id="warp" min="1" max="20" value="4"></div>
+  </div>
+  <div>
+    <h3>Kamera</h3>
+    <div class="grp"><button id="camChase" class="on">Chase</button><button id="camTop">Top-down</button><button id="camFree">Frei</button></div>
+    <div style="margin-top:6px">Distanz <span class="val" id="rngV">4 km</span><input type="range" id="rng" min="500" max="40000" step="250" value="4000"></div>
+    <div>Neigung <span class="val" id="pitV">-20°</span><input type="range" id="pit" min="-89" max="-5" value="-20"></div>
+  </div>
+  <div>
+    <h3>Karte</h3>
+    <div class="grp"><button id="bgIcao" class="on">ICAO</button><button id="bgLk">Landeskarte</button><button id="bgImg">Luftbild</button></div>
+  </div>
+  <div>
+    <h3>Lufträume</h3>
+    <select id="aspSrc">
+      <option value="shv">SHV-Airspace (Klassen, LS-R/LS-D)</option>
+      <option value="openaip">openAIP (API-Key nötig)</option>
+      <option value="bazl">BAZL geo.admin (ohne Klassen)</option>
+    </select>
+    <div id="oaBox" style="display:none;margin-top:6px"><input type="text" id="oaKey" placeholder="openAIP API-Key" autocomplete="off"></div>
+    <button id="aspLoad" style="width:100%;margin-top:6px">Lufträume laden</button>
+    <div id="cats" style="margin-top:6px"></div>
+    <label class="chk"><input type="checkbox" id="lbl" checked>Klassen-Labels im 3D</label>
+    <div>Zeigen bis Untergrenze <span class="val" id="capV">FL150</span><input type="range" id="cap" min="2000" max="25000" step="500" value="15000"></div>
+    <div>Deckkraft <span class="val" id="opV">22%</span><input type="range" id="op" min="5" max="70" value="22"></div>
+    <div class="st" id="aspSt">–</div>
+  </div>
+  <div>
+    <h3>Warnungen</h3>
+    <label class="chk"><input type="checkbox" id="wOn" checked>Luftraum-Annäherung</label>
+    <label class="chk"><input type="checkbox" id="wObs" checked>Hindernisse</label>
+    <label class="chk"><input type="checkbox" id="wTrf" checked>Verkehr</label>
+    <label class="chk"><input type="checkbox" id="beep">Warnton</label>
+    <div>Vorlaufzeit <span class="val" id="lookV">90 s</span><input type="range" id="look" min="30" max="300" step="15" value="90"></div>
+  </div>
+  <div>
+    <h3>Luftfahrthindernisse (BAZL)</h3>
+    <label class="chk"><input type="checkbox" id="obsOn" checked>Anzeigen</label>
+    <div>Ab Höhe über Grund <span class="val" id="obsMinV">25 m</span><input type="range" id="obsMin" min="0" max="150" step="5" value="25"></div>
+    <div>Laderadius <span class="val" id="obsRV">10 km</span><input type="range" id="obsR" min="3" max="25" value="10"></div>
+    <div class="st" id="obsSt">–</div>
+  </div>
+  <div>
+    <h3>Verkehr (ADS-B)</h3>
+    <label class="chk"><input type="checkbox" id="trfOn">Anzeigen</label>
+    <select id="trfProv">
+      <option value="lol">adsb.lol</option>
+      <option value="fi">adsb.fi</option>
+      <option value="live">airplanes.live</option>
+    </select>
+    <div style="margin-top:6px">Radius <span class="val" id="trfRV">25 NM</span><input type="range" id="trfR" min="5" max="100" step="5" value="25"></div>
+    <input type="text" id="ownHex" placeholder="Eigene ICAO-Hex ausblenden (z. B. 4b1801)" autocomplete="off" style="margin-top:6px">
+    <div class="st" id="trfSt">–</div>
+  </div>
+  <div>
+    <h3>NOTAM &amp; DABS</h3>
+    <input type="text" id="ntmLoc" placeholder="Orte, z. B. LSAS,LSZB,LSGG" autocomplete="off">
+    <div class="grp" style="margin-top:6px">
+      <select id="ntmWin" style="flex:1 1 45%"><option value="now">Jetzt gültig</option><option value="24">Nächste 24 h</option><option value="all">Alle</option></select>
+      <select id="dabsDay" style="flex:1 1 45%"><option value="0">DABS heute</option><option value="1">DABS morgen</option></select>
+    </div>
+    <div class="grp" style="margin-top:6px"><button id="ntmGo">Aktualisieren</button><button id="dabsPdf">DABS-PDF</button></div>
+    <div class="st" id="ntmSt">–</div>
+    <div class="st" id="dabsSt">–</div>
+    <input type="text" id="ntmFilter" placeholder="Liste filtern (Nr., Text, Q-Code)" autocomplete="off" style="margin-top:6px">
+    <div id="ntmList" style="max-height:260px;overflow:auto;margin-top:4px"></div>
+  </div>
+  <div>
+    <h3>Offline-Paket Schweiz</h3>
+    <select id="offPreset">
+      <option value="k">Kompakt – ICAO bis z11, Gelände bis L11</option>
+      <option value="s">Standard – ICAO bis z12, Gelände bis L12</option>
+      <option value="d">Detail – ICAO bis z13, Gelände bis L13</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="offLk">Landeskarte zusätzlich (max. z12)</label>
+    <div class="st" id="offEst"></div>
+    <div class="grp" style="margin-top:6px"><button id="offGo">Herunterladen</button><button id="offStop">Stopp</button></div>
+    <progress id="offBar" max="1" value="0" style="width:100%;margin-top:6px"></progress>
+    <div class="st" id="offSt">Kein Offline-Paket gespeichert.</div>
+    <button id="offDel" style="width:100%;margin-top:6px">Offline-Daten löschen</button>
+  </div>
+  <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
+  <div class="st">Daten: © swisstopo, BAZL · Lufträume © SHV-FSVL / openAIP · ADS-B © adsb.lol (ODbL) / adsb.fi / airplanes.live</div>
+</div>
+
+<div id="info"></div>
+<div id="asp"><h4>Lufträume</h4><div class="row">Position wählen (GPS oder Demo-Flug), um Luftraum-Info zu sehen.</div></div>
+
+<script>window.CESIUM_BASE_URL='./cesium/';</script>
+<script src="cesium/Cesium.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script>
+{
+const C = Cesium;
+const FT = 0.3048, NM = 1852, GEOID = 50;   // Geoid-Undulation CH ≈ 48–55 m
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad3 = v => String(Math.round(v)).padStart(3, '0');
+function fetchT(url, opt = {}, ms = 12000){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  return fetch(url, Object.assign({}, opt, { signal: c.signal })).finally(() => clearTimeout(t));
+}
+const hasCache = 'caches' in window;
+const dKey = n => new URL('__data/' + n + '.json', location.href).href;
+async function dataPut(n, obj){ if (!hasCache) return; const body = JSON.stringify(obj); const c = await caches.open('smm-data');
+  await c.put(dKey(n), new Response(body, { headers: { 'Content-Type': 'application/json' } })); }
+async function dataGet(n){ if (!hasCache) return null; try { const c = await caches.open('smm-data'); const r = await c.match(dKey(n)); return r ? await r.json() : null; } catch(e){ return null; } }
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
+
+// ---------- Einstellungen ----------
+const own = { lon: null, lat: null, altM: null, trk: 0, gs: 0, vs: 0, valid: false, gndM: undefined };
+let CFG = {};
+try { CFG = JSON.parse(localStorage.getItem('smm.v2') || '{}'); } catch(e) {}
+const saveCfg = () => { try { localStorage.setItem('smm.v2', JSON.stringify(CFG)); } catch(e) {} };
+
+// ---------- Viewer ----------
+const viewer = new C.Viewer('map', {
+  baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
+  navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false,
+  infoBox: false, selectionIndicator: false, scene3DOnly: true
+});
+const scene = viewer.scene, globe = scene.globe;
+globe.baseColor = C.Color.fromCssColorString('#1b2530');
+globe.depthTestAgainstTerrain = true;
+globe.maximumScreenSpaceError = 1.6;
+globe.tileCacheSize = 400;
+let terrainReady = false;
+C.CesiumTerrainProvider.fromUrl('https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/')
+  .then(tp => { viewer.terrainProvider = tp; terrainReady = true; sampleAglSpaces(); })
+  .catch(e => $('aspSt').textContent = 'Gelände nicht geladen: ' + e);
+
+const CH = C.Rectangle.fromDegrees(5.6, 45.6, 10.8, 48.0);
+const wmts = (layer, ext, max) => new C.UrlTemplateImageryProvider({
+  url: `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}`,
+  tilingScheme: new C.WebMercatorTilingScheme(), maximumLevel: max, rectangle: CH, credit: '© swisstopo / BAZL'
+});
+const IL = viewer.imageryLayers;
+const OFF = !navigator.onLine && CFG.offMeta;   // beim Start offline -> nur gespeicherte Zoomstufen anfordern
+const L = {
+  lk: IL.addImageryProvider(wmts('ch.swisstopo.pixelkarte-farbe', 'jpeg', OFF ? (CFG.offMeta.lk || 9) : 17)),
+  img: IL.addImageryProvider(wmts('ch.swisstopo.swissimage', 'jpeg', 18)),
+  icao: IL.addImageryProvider(wmts('ch.bazl.luftfahrtkarten-icao', 'png', OFF ? CFG.offMeta.icao : 13))
+};
+function setBg(k){
+  L.lk.show = k !== 'img'; L.img.show = k === 'img'; L.icao.show = k === 'icao';
+  $('bgIcao').classList.toggle('on', k === 'icao'); $('bgLk').classList.toggle('on', k === 'lk'); $('bgImg').classList.toggle('on', k === 'img');
+  CFG.bg = k; saveCfg();
+}
+$('bgIcao').onclick = () => setBg('icao'); $('bgLk').onclick = () => setBg('lk'); $('bgImg').onclick = () => setBg('img');
+setBg(CFG.bg || 'icao');
+viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(7.9, 45.9, 60000), orientation: { heading: 0, pitch: C.Math.toRadians(-35), roll: 0 } });
+
+// ---------- Geometrie-Helfer ----------
+function inRing(x, y, r){
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++){
+    const xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function inPoly(x, y, p){
+  if (x < p.bb[0] || x > p.bb[2] || y < p.bb[1] || y > p.bb[3]) return false;
+  if (!inRing(x, y, p.rings[0])) return false;
+  for (let k = 1; k < p.rings.length; k++) if (inRing(x, y, p.rings[k])) return false;
+  return true;
+}
+const inSpace = (s, x, y) => s.polys.some(p => inPoly(x, y, p));
+function move(lon, lat, brg, d){
+  const b = C.Math.toRadians(brg);
+  return [lon + d * Math.sin(b) / (111320 * Math.cos(C.Math.toRadians(lat))), lat + d * Math.cos(b) / 111320];
+}
+function distBrg(lon1, lat1, lon2, lat2){
+  const kx = 111320 * Math.cos(C.Math.toRadians(lat1)), dx = (lon2 - lon1) * kx, dy = (lat2 - lat1) * 111320;
+  return [Math.hypot(dx, dy), (C.Math.toDegrees(Math.atan2(dx, dy)) + 360) % 360];
+}
+function distSeg(px, py, ax, ay, bx, by){   // Meter, flach
+  const kx = 111320 * Math.cos(C.Math.toRadians(py)), ky = 111320;
+  const Ax = (ax - px) * kx, Ay = (ay - py) * ky, Bx = (bx - px) * kx, By = (by - py) * ky;
+  const vx = Bx - Ax, vy = By - Ay, l2 = vx * vx + vy * vy;
+  const t = l2 ? Math.max(0, Math.min(1, -(Ax * vx + Ay * vy) / l2)) : 0;
+  return Math.hypot(Ax + t * vx, Ay + t * vy);
+}
+const mkPolys = list => list.filter(r => r && r[0] && r[0].length >= 3).map(rings => {
+  rings = rings.map(r => r.map(c => [c[0], c[1]]));
+  const xs = rings[0].map(c => c[0]), ys = rings[0].map(c => c[1]);
+  return { rings, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+});
+const polysOf = g => !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : g.rings ? [g.rings] : [];
+
+// ---------- Luftraum-Kategorien ----------
+const CATS = {
+  C:   { n:'Luftraum C', col:'#2f6bff', on:1, warn:1 },
+  D:   { n:'Luftraum D', col:'#14b8e6', on:1, warn:1 },
+  E:   { n:'Luftraum E', col:'#3ddc84', on:0 },
+  CTR: { n:'CTR (Klasse ?)', col:'#ff3b3b', on:1, warn:1 },
+  TMA: { n:'TMA (Klasse ?)', col:'#3b82ff', on:1, warn:1 },
+  CTA: { n:'CTA (Klasse ?)', col:'#22c55e', on:1, warn:1 },
+  R:   { n:'Beschränkungsgebiet LS-R', col:'#ff2020', on:1, warn:1 },
+  P:   { n:'Sperrgebiet LS-P', col:'#a00000', on:1, warn:1 },
+  DNG: { n:'Gefahrengebiet LS-D', col:'#ff8a00', on:1, warn:1 },
+  TRA: { n:'TRA / TSA', col:'#ff6b6b', on:1, warn:1 },
+  RMZ: { n:'RMZ / TMZ', col:'#ff4fd8', on:1, warn:1 },
+  FIZ: { n:'FIZ', col:'#ffc400', on:1, warn:1 },
+  NTM: { n:'NOTAM-Gebiete', col:'#ff1744', on:1, warn:1 },
+  W:   { n:'Segelflugsektor', col:'#b06cff', on:0, warn:1 },
+  VLK: { n:'Flugplatz-/Heli-Zonen', col:'#e5e7eb', on:0 },
+  AWY: { n:'Airways', col:'#9ca3af', on:0 },
+  FIR: { n:'FIR', col:'#a3a3a3', on:0 },
+  OTHER:{ n:'Andere', col:'#cbd5e1', on:0 }
+};
+if (CFG.cats) for (const k in CFG.cats) if (CATS[k]) CATS[k].on = CFG.cats[k];
+function catOf(s){
+  const k = s.kind;
+  if (k === 'NOTAM') return 'NTM';
+  if (k === 'R' || k === 'P' || k === 'DNG' || k === 'W' || k === 'FIZ' || k === 'FIR' || k === 'AWY' || k === 'VLK' || k === 'TRA') return k;
+  if (k === 'RMZ' || k === 'TMZ') return 'RMZ';
+  if (s.cls === 'C' || s.cls === 'D' || s.cls === 'E') return s.cls;
+  if (k === 'CTR' || k === 'TMA' || k === 'CTA') return k;
+  return 'OTHER';
+}
+
+// Grenze: { ft, ref: 'GND'|'AGL'|'MSL'|'STD'|'NOTAM', txt }
+function lim(ft, ref, txt){ return { ft: Number(ft) || 0, ref, txt }; }
+function limTxt(l){
+  if (l.ref === 'GND') return 'GND';
+  if (l.ref === 'NOTAM') return 'NOTAM';
+  if (l.ref === 'STD' && l.fl) return 'FL' + pad3(l.ft / 100);
+  return Math.round(l.ft) + ' ft ' + (l.ref === 'AGL' ? 'AGL' : l.ref === 'STD' ? 'STD' : 'AMSL');
+}
+// Höhe in ft MSL für Vergleiche (gndFt = Gelände an der Stelle)
+function limFt(l, gndFt, isUpper){
+  if (l.ref === 'GND') return isUpper ? gndFt : -1e9;
+  if (l.ref === 'AGL') return gndFt + l.ft;
+  if (l.ref === 'NOTAM') return isUpper ? 19500 : -1e9;
+  return l.ft;
+}
+// Höhe in m (Ellipsoid) für die Darstellung
+function limM(l, s, isUpper){
+  if (l.ref === 'GND') return isUpper ? (s.gndM ?? 500) : -300;
+  if (l.ref === 'AGL') return (s.gndM ?? GEOID + 500) + l.ft * FT;
+  if (l.ref === 'NOTAM') return isUpper ? 19500 * FT + GEOID : -300;
+  return Math.min(l.ft, 66000) * FT + GEOID;
+}
+
+// ---------- Loader ----------
+async function loadBAZL(){
+  const layers = [
+    ['ch.bazl.luftraeume-kontrollzonen','CTR'], ['ch.bazl.luftraeume-nahkontrollbezirke','TMA'],
+    ['ch.bazl.luftraeume-kontrollbezirke','CTA'], ['ch.bazl.luftraeume-fluginformationszonen','FIZ'],
+    ['ch.bazl.luftraeume-fluginformationsgebiet','FIR']
+  ];
+  const b = (v, t) => { t = String(t || '').toUpperCase(); v = Number(v) || 0;
+    if (t === 'FL') return Object.assign(lim(v * 100, 'STD'), { fl: 1 });
+    if (t === 'UNL' || t === 'UNLTD') return Object.assign(lim(66000, 'STD'), { fl: 1 });
+    if (t === 'AGL' || t === 'GND' || t === 'SFC') return v === 0 ? lim(0, 'GND') : lim(v, 'AGL');
+    return lim(v, 'MSL'); };
+  const out = [];
+  await Promise.all(layers.map(async ([id, kind]) => {
+    const fs = await identifyAll(id, '5.5,45.5,11.0,48.2', 2000);
+    for (const f of fs){
+      const p = f.properties || f.attributes || {};
+      out.push({ src:'BAZL', name: p.name || p.label, desig: p.designator, kind, cls: '',
+        lo: b(p.loli_value, p.loli_type), up: b(p.upli_value, p.upli_type), polys: mkPolys(polysOf(f.geometry)) });
+    }
+  }));
+  return out;
+}
+async function identifyAll(layer, bbox, max){
+  const out = [], seen = new Set(), lim = 200;
+  for (let off = 0; off < max; off += lim){
+    const u = 'https://api3.geo.admin.ch/rest/services/api/MapServer/identify?' + new URLSearchParams({
+      layers: 'all:' + layer, geometryType: 'esriGeometryEnvelope', geometry: bbox, mapExtent: bbox,
+      imageDisplay: '1000,1000,96', tolerance: '0', sr: '4326', geometryFormat: 'geojson',
+      returnGeometry: 'true', lang: 'de', limit: String(lim), offset: String(off) });
+    const r = await fetchT(u);
+    if (!r.ok) throw new Error(layer + ' HTTP ' + r.status);
+    const res = (await r.json()).results || [];
+    let fresh = 0;
+    for (const f of res){ const k = f.featureId ?? f.id; if (!seen.has(k)){ seen.add(k); out.push(f); fresh++; } }
+    if (res.length < lim || !fresh) break;
+  }
+  return out;
+}
+
+async function loadSHV(){
+  const r = await fetchT('https://airspace.shv-fsvl.ch/api/v1/geojson/airspaces', {}, 20000);
+  if (!r.ok) throw new Error('SHV HTTP ' + r.status);
+  const j = await r.json();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const valid = v => !Array.isArray(v) || !v.length || v.some(x =>
+    (!x.ValidFrom || new Date(x.ValidFrom) <= today) && (!x.ValidTo || new Date(x.ValidTo) >= today));
+  const one = a => {
+    if (!a) return lim(0, 'GND');
+    const t = String(a.Type || '').toLowerCase(), v = Number(a.Altitude) || 0;
+    const m = t.startsWith('m ') ? 1 / FT : 1;
+    if (t === 'fl') return Object.assign(lim(v * 100, 'STD'), { fl: 1 });
+    if (t === 'notam') return lim(0, 'NOTAM');
+    if (t.endsWith('agl')) return v === 0 ? lim(0, 'GND') : lim(v * m, 'AGL');
+    if (t.endsWith('std')) return lim(v * m, 'STD');
+    return lim(v * m, 'MSL');
+  };
+  const pl = X => {
+    const im = X && (X.Imperial || X.Metric) || {};
+    const l = one(im.Alt);
+    if (im.Alt2){ const l2 = one(im.Alt2); l.alt2 = limTxt(l2); }
+    return l;
+  };
+  const KIND = { Q:'DNG', Airfield:'VLK', Heliport:'VLK' };
+  const out = [];
+  for (const f of j.features || []){
+    const p = f.properties || {};
+    if (!valid(p.Validity)) continue;
+    out.push({ src:'SHV', name: p.Name, desig: '', kind: KIND[p.ASType] || p.ASType || 'OTHER', cls: p.ASClass || '',
+      lo: pl(p.Lower), up: pl(p.Upper), hx: !!p.HX, dabs: !!p.DABS, inactive: !!p.InactiveByAgreement,
+      freq: p.Frequency, cs: p.Callsign, info: p.AdditionalInfos, polys: mkPolys(polysOf(f.geometry)) });
+  }
+  return out;
+}
+
+async function loadOpenAIP(key){
+  if (!key) throw new Error('openAIP-API-Key fehlt');
+  // Typ-Codes laut openAIP-Schema (bitte bei Abweichungen anpassen)
+  const T = {1:'R',2:'DNG',3:'P',4:'CTR',5:'TMZ',6:'RMZ',7:'TMA',8:'TRA',9:'TRA',10:'FIR',11:'FIR',13:'CTR',15:'AWY',21:'W',26:'CTA',33:'FIZ'};
+  const CL = {0:'A',1:'B',2:'C',3:'D',4:'E',5:'F',6:'G'};
+  const ol = x => { if (!x) return lim(0,'GND');
+    let ft = x.unit === 0 ? x.value / FT : x.unit === 6 ? x.value * 100 : x.value;
+    if (x.unit === 6) return Object.assign(lim(ft, 'STD'), { fl: 1 });
+    if (x.referenceDatum === 0) return ft === 0 ? lim(0,'GND') : lim(ft,'AGL');
+    return lim(ft, x.referenceDatum === 2 ? 'STD' : 'MSL'); };
+  const out = [];
+  for (let page = 1; page <= 20; page++){
+    const r = await fetchT(`https://api.core.openaip.net/api/airspaces?country=CH&limit=1000&page=${page}`, { headers: { 'x-openaip-api-key': key } }, 20000);
+    if (!r.ok) throw new Error('openAIP HTTP ' + r.status);
+    const j = await r.json();
+    for (const a of j.items || []){
+      out.push({ src:'openAIP', name: a.name, desig: '', kind: T[a.type] || 'OTHER', cls: CL[a.icaoClass] || '',
+        lo: ol(a.lowerLimit), up: ol(a.upperLimit), hx: !!a.hoursOfOperation && !a.hoursOfOperation?.operatingHours?.length,
+        freq: (a.frequencies || []).map(f => f.value).join(', '), polys: mkPolys(polysOf(a.geometry)) });
+    }
+    if (!j.totalPages || page >= j.totalPages) break;
+  }
+  return out;
+}
+
+// ---------- Lufträume darstellen ----------
+let spaces = [], opacity = (CFG.op ?? 22) / 100, capFt = CFG.cap ?? 15000, showLabels = CFG.lbl ?? true;
+function clearSpaces(){ for (const s of spaces) for (const e of s.ent) viewer.entities.remove(e); spaces = []; }
+function centroid(r){ let x = 0, y = 0; for (const c of r){ x += c[0]; y += c[1]; } return [x / r.length, y / r.length]; }
+
+function buildSpace(s){
+  s.cat = catOf(s); s.ent = [];
+  s.loTxt = limTxt(s.lo) + (s.lo.alt2 ? ' / ' + s.lo.alt2 : '');
+  s.upTxt = limTxt(s.up) + (s.up.alt2 ? ' / ' + s.up.alt2 : '');
+  const col = C.Color.fromCssColorString(CATS[s.cat].col);
+  const lo = limM(s.lo, s, false), up = Math.max(limM(s.up, s, true), lo + 30);
+  let big = null;
+  for (const p of s.polys){
+    const outer = p.rings[0];
+    if (!big || outer.length > big.length) big = outer;
+    const holes = p.rings.slice(1).map(h => new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(h.flat())));
+    const e = viewer.entities.add({ polygon: {
+      hierarchy: new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(outer.flat()), holes),
+      height: lo, extrudedHeight: up, material: col.withAlpha(s.inactive ? opacity * 0.4 : opacity),
+      outline: false, arcType: C.ArcType.RHUMB } });
+    e._space = s; s.ent.push(e);
+    const ring = outer.concat([outer[0]]);
+    const top = viewer.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights(ring.map(c => [c[0], c[1], up]).flat()),
+      width: 2, material: col.withAlpha(0.95), arcType: C.ArcType.NONE } });
+    top._space = s; s.ent.push(top);
+    if (s.lo.ref !== 'GND'){
+      const bot = viewer.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights(ring.map(c => [c[0], c[1], lo]).flat()),
+        width: 2, material: new C.PolylineDashMaterialProperty({ color: col.withAlpha(0.95), dashLength: 14 }), arcType: C.ArcType.NONE } });
+      bot._space = s; s.ent.push(bot);
+    }
+  }
+  if (big){
+    const [cx, cy] = centroid(big);
+    const lh = Math.min(lo < 0 ? (s.gndM ?? 600) + 300 : lo + 150, up);
+    const head = (s.dabsAct ? '▲ AKTIV (DABS) · ' : '') + (s.cls ? s.cls + ' · ' : '') + (s.name || s.kind) + (s.hx ? ' (HX)' : '') + (s.timeTxt ? '\n' + s.timeTxt : '');
+    const lab = viewer.entities.add({ position: C.Cartesian3.fromDegrees(cx, cy, lh), label: {
+      text: head + '\n' + s.loTxt + ' – ' + s.upTxt, font: '600 13px sans-serif', fillColor: C.Color.WHITE,
+      outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE,
+      showBackground: true, backgroundColor: col.withAlpha(0.55), horizontalOrigin: C.HorizontalOrigin.CENTER,
+      distanceDisplayCondition: new C.DistanceDisplayCondition(0, 45000), scaleByDistance: new C.NearFarScalar(2000, 1, 45000, 0.6),
+      disableDepthTestDistance: 3000 } });
+    lab._space = s; lab._isLabel = true; s.ent.push(lab);
+    s.cx = cx; s.cy = cy;
+  }
+}
+function refreshSpaces(){
+  const counts = {};
+  for (const s of spaces){
+    counts[s.cat] = (counts[s.cat] || 0) + 1;
+    const loFt = limFt(s.lo, 0, false);
+    const vis = CATS[s.cat].on && loFt <= capFt;
+    const col = C.Color.fromCssColorString(CATS[s.cat].col).withAlpha(s.dabsAct ? Math.min(0.65, opacity * 2.2) : s.inactive ? opacity * 0.4 : opacity);
+    for (const e of s.ent){
+      e.show = vis && (!e._isLabel || showLabels);
+      if (e.polygon) e.polygon.material = col;
+    }
+  }
+  $('cats').innerHTML = Object.keys(CATS).filter(k => counts[k]).map(k =>
+    `<label class="chk"><input type="checkbox" data-k="${k}" ${CATS[k].on ? 'checked' : ''}><i style="background:${CATS[k].col}"></i>${esc(CATS[k].n)}<em>${counts[k]}</em></label>`).join('');
+}
+$('cats').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  CATS[k].on = e.target.checked ? 1 : 0;
+  CFG.cats = Object.fromEntries(Object.entries(CATS).map(([k, v]) => [k, v.on])); saveCfg(); refreshSpaces();
+});
+
+async function sampleAglSpaces(){
+  if (!terrainReady || !spaces.length) return;
+  const need = spaces.filter(s => s.cx !== undefined && (s.lo.ref === 'AGL' || s.up.ref === 'AGL' || s.up.ref === 'GND' || s.lo.ref === 'GND'));
+  if (!need.length) return;
+  try {
+    const pts = need.map(s => C.Cartographic.fromDegrees(s.cx, s.cy));
+    await C.sampleTerrainMostDetailed(viewer.terrainProvider, pts);
+    need.forEach((s, i) => { if (pts[i].height !== undefined) s.gndM = pts[i].height; });
+    for (const s of need){ for (const e of s.ent) viewer.entities.remove(e); buildSpace(s); }
+    refreshSpaces();
+  } catch(e) {}
+}
+
+async function loadSpaces(){
+  const src = $('aspSrc').value;
+  CFG.src = src; CFG.oaKey = $('oaKey').value.trim(); saveCfg();
+  $('aspSt').textContent = 'Lade …';
+  let list, used = src, note = '';
+  try {
+    list = src === 'shv' ? await loadSHV() : src === 'openaip' ? await loadOpenAIP(CFG.oaKey) : await loadBAZL();
+    await dataPut('spaces', { src, date: Date.now(), list });
+  } catch(e){
+    const c = await dataGet('spaces');
+    if (c && c.list){ list = c.list; used = c.src; note = `Offline-Kopie vom ${new Date(c.date).toLocaleDateString('de-CH')}. `; }
+    else {
+      note = String(e.message || e) + ' → Fallback BAZL. ';
+      try { list = await loadBAZL(); used = 'bazl'; } catch(e2){ $('aspSt').textContent = 'Fehler: ' + (e.message || e) + ' / ' + (e2.message || e2); return; }
+    }
+  }
+  clearSpaces();
+  spaces = list.filter(s => s.polys.length);
+  spaces.forEach(buildSpace);
+  refreshSpaces();
+  sampleAglSpaces();
+  if (typeof renderNotams === 'function') renderNotams();
+  $('aspSt').textContent = note + `${spaces.length} Lufträume (${used.toUpperCase()})` +
+    (used === 'bazl' ? ' – ohne Klassen und ohne LS-R/LS-D' : '') + '. Antippen für Details.';
+}
+$('aspSrc').value = CFG.src || 'shv';
+$('oaKey').value = CFG.oaKey || '';
+$('oaBox').style.display = $('aspSrc').value === 'openaip' ? 'block' : 'none';
+$('aspSrc').onchange = () => { $('oaBox').style.display = $('aspSrc').value === 'openaip' ? 'block' : 'none'; };
+$('aspLoad').onclick = loadSpaces;
+$('lbl').checked = showLabels;
+$('lbl').onchange = e => { showLabels = e.target.checked; CFG.lbl = showLabels; saveCfg(); refreshSpaces(); };
+const capLbl = () => $('capV').textContent = capFt >= 10000 ? 'FL' + Math.round(capFt / 100) : capFt + ' ft';
+$('cap').value = capFt; capLbl();
+$('cap').oninput = e => { capFt = Number(e.target.value); capLbl(); CFG.cap = capFt; saveCfg(); refreshSpaces(); };
+$('op').value = opacity * 100; $('opV').textContent = Math.round(opacity * 100) + '%';
+$('op').oninput = e => { opacity = e.target.value / 100; $('opV').textContent = e.target.value + '%'; CFG.op = Number(e.target.value); saveCfg(); refreshSpaces(); };
+loadSpaces();
+
+// ---------- Luftfahrthindernisse ----------
+const obsLines = scene.primitives.add(new C.PolylineCollection());
+const obsPts = scene.primitives.add(new C.PointPrimitiveCollection());
+const obsLbl = scene.primitives.add(new C.LabelCollection());
+const obs = [];                 // {id, type, h, top, geom:[[lon,lat,z]..][], kind:'pt'|'line', p}
+const obsIds = new Set(), cells = new Map();
+const CELL = 0.05;
+let obsMin = CFG.obsMin ?? 25, obsR = CFG.obsR ?? 10, obsOn = CFG.obsOn ?? true, obsQueue = [], obsActive = 0;
+const OCOL = C.Color.fromCssColorString('#ff2a2a'), OCOL2 = C.Color.fromCssColorString('#ffd400'), NCOL = C.Color.fromCssColorString('#ff7a00');
+
+function addObsGraphics(o){
+  if (o.h < obsMin && !o.ntm) return;
+  const col = o.ntm ? NCOL : o.h >= 100 ? OCOL2 : OCOL;
+  const mat = C.Material.fromType('Color', { color: col });
+  for (const part of o.geom){
+    const top = part.map(c => [c[0], c[1], (c[2] ?? o.top) + GEOID]);
+    if (o.kind === 'line' && top.length > 1)
+      obsLines.add({ positions: C.Cartesian3.fromDegreesArrayHeights(top.flat()), width: 2, material: mat, id: o });
+    for (const c of (o.kind === 'line' ? [top[0], top[top.length - 1]] : top)){
+      obsLines.add({ positions: C.Cartesian3.fromDegreesArrayHeights([c[0], c[1], c[2] - o.h, c[0], c[1], c[2]]), width: o.kind === 'line' ? 1.5 : 3, material: mat, id: o });
+      if (o.kind !== 'line') obsPts.add({ position: C.Cartesian3.fromDegrees(c[0], c[1], c[2]), color: col, pixelSize: 8, outlineColor: C.Color.BLACK, outlineWidth: 1.5, id: o });
+    }
+    if (o.h >= 60 || o.ntm){
+      const c = top[0];
+      obsLbl.add({ position: C.Cartesian3.fromDegrees(c[0], c[1], c[2] + 15), text: (o.ntm ? o.reg + ' ' : '') + Math.round(o.h) + ' m', font: '600 12px sans-serif',
+        fillColor: col, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE,
+        distanceDisplayCondition: new C.DistanceDisplayCondition(0, 12000), id: o });
+    }
+  }
+}
+function redrawObs(){
+  obsLines.removeAll(); obsPts.removeAll(); obsLbl.removeAll();
+  obsLines.show = obsPts.show = obsLbl.show = obsOn;
+  for (const o of obs) addObsGraphics(o);
+  const shown = obs.filter(o => o.h >= obsMin).length;
+  $('obsSt').textContent = `${shown} von ${obs.length} Hindernissen angezeigt (${cells.size} Kacheln geladen)`;
+}
+function parseObs(f){
+  const p = f.properties || f.attributes || {}, g = f.geometry || {};
+  let geom = [], kind = 'pt';
+  if (g.type === 'Point') geom = [[g.coordinates]];
+  else if (g.type === 'MultiPoint') geom = [g.coordinates];
+  else if (g.type === 'LineString'){ geom = [g.coordinates]; kind = 'line'; }
+  else if (g.type === 'MultiLineString'){ geom = g.coordinates; kind = 'line'; }
+  else if (g.type === 'Polygon'){ geom = [g.coordinates[0]]; kind = 'line'; }
+  else if (g.type === 'MultiPolygon'){ geom = g.coordinates.map(pl => pl[0]); kind = 'line'; }
+  if (!geom.length) return null;
+  return { id: f.featureId ?? f.id, type: p.obstacletype || '?', h: Number(p.maxheightagl) || 0,
+    top: Number(p.topelevationamsl) || 0, mark: p.marking, light: p.lighting, reg: p.registrationnumber, geom, kind };
+}
+let obsStore = null;          // Map Zellen-Key -> [Hindernis] aus dem Offline-Paket
+const cellOf = o => Math.floor(o.geom[0][0][0] / CELL) + ',' + Math.floor(o.geom[0][0][1] / CELL);
+async function loadObsStore(){
+  const d = await dataGet('obstacles'); if (!d || !d.list) return;
+  obsStore = new Map();
+  for (const o of d.list){ const k = cellOf(o); if (!obsStore.has(k)) obsStore.set(k, []); obsStore.get(k).push(o); }
+}
+async function loadCell(key){
+  if (obsStore){
+    for (const o of obsStore.get(key) || []){ if (obsIds.has(o.id)) continue; obsIds.add(o.id); obs.push(o); if (obsOn) addObsGraphics(o); }
+    cells.set(key, 'ok');
+    $('obsSt').textContent = `${obs.filter(o => o.h >= obsMin).length} von ${obs.length} Hindernissen angezeigt (Offline-Paket)`;
+    return;
+  }
+  const [ix, iy] = key.split(',').map(Number);
+  const x0 = ix * CELL, y0 = iy * CELL;
+  try {
+    const fs = await identifyAll('ch.bazl.luftfahrthindernis', `${x0},${y0},${x0 + CELL},${y0 + CELL}`, 4000);
+    for (const f of fs){
+      const o = parseObs(f); if (!o || obsIds.has(o.id)) continue;
+      obsIds.add(o.id); obs.push(o); if (obsOn) addObsGraphics(o);
+    }
+    cells.set(key, 'ok');
+  } catch(e){ cells.delete(key); $('obsSt').textContent = 'Hindernisse: ' + (e.message || e); }
+  const shown = obs.filter(o => o.h >= obsMin).length;
+  $('obsSt').textContent = `${shown} von ${obs.length} Hindernissen angezeigt (${[...cells.values()].filter(v => v === 'ok').length} Kacheln)`;
+}
+function pumpObs(){
+  while (obsActive < 3 && obsQueue.length){
+    const k = obsQueue.shift(); obsActive++;
+    loadCell(k).finally(() => { obsActive--; pumpObs(); });
+  }
+}
+function focusPoint(){
+  if (own.valid) return [own.lon, own.lat];
+  const cam = viewer.camera.positionCartographic;
+  if (cam.height > 60000) return null;
+  const c = viewer.camera.pickEllipsoid(new C.Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2));
+  if (!c) return null;
+  const g = C.Cartographic.fromCartesian(c);
+  return [C.Math.toDegrees(g.longitude), C.Math.toDegrees(g.latitude)];
+}
+loadObsStore();
+setInterval(() => {
+  if (!obsOn) return;
+  const f = focusPoint(); if (!f) return;
+  const [lon, lat] = f;
+  if (lon < 5.8 || lon > 10.6 || lat < 45.7 || lat > 47.9) return;
+  const rx = obsR * 1000 / (111320 * Math.cos(C.Math.toRadians(lat))), ry = obsR * 1000 / 111320;
+  const want = [];
+  for (let x = Math.floor((lon - rx) / CELL); x <= Math.floor((lon + rx) / CELL); x++)
+    for (let y = Math.floor((lat - ry) / CELL); y <= Math.floor((lat + ry) / CELL); y++){
+      const k = x + ',' + y; if (!cells.has(k)){ cells.set(k, 'q'); want.push(k); }
+    }
+  const cx = Math.floor(lon / CELL), cy = Math.floor(lat / CELL);
+  want.sort((a, b) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number);
+    return Math.hypot(ax - cx, ay - cy) - Math.hypot(bx - cx, by - cy); });
+  obsQueue.push(...want); pumpObs();
+}, 2500);
+$('obsOn').checked = obsOn;
+$('obsOn').onchange = e => { obsOn = e.target.checked; CFG.obsOn = obsOn; saveCfg(); redrawObs(); };
+$('obsMin').value = obsMin; $('obsMinV').textContent = obsMin + ' m';
+$('obsMin').oninput = e => { obsMin = Number(e.target.value); $('obsMinV').textContent = obsMin + ' m'; };
+$('obsMin').onchange = () => { CFG.obsMin = obsMin; saveCfg(); redrawObs(); };
+$('obsR').value = obsR; $('obsRV').textContent = obsR + ' km';
+$('obsR').oninput = e => { obsR = Number(e.target.value); $('obsRV').textContent = obsR + ' km'; CFG.obsR = obsR; saveCfg(); };
+
+// ---------- ADS-B-Verkehr ----------
+const traffic = new Map();      // hex -> {d, t, ent}
+const planeSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 3 L27 18 L44 27 L44 31 L27 26 L26 38 L32 42 L32 45 L24 43 L16 45 L16 42 L22 38 L21 26 L4 31 L4 27 L21 18 Z" fill="#fff" stroke="#000" stroke-width="2"/></svg>');
+let trfOn = CFG.trfOn ?? false, trfTimer = null, trfBusy = false;
+const PROV = {
+  lol:  (la, lo, r) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${r}`,
+  fi:   (la, lo, r) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`,
+  live: (la, lo, r) => `https://api.airplanes.live/v2/point/${la}/${lo}/${r}`
+};
+function trfAltFt(d){            // ≈ ft MSL
+  if (typeof d.alt_geom === 'number') return d.alt_geom - GEOID / FT;
+  if (typeof d.alt_baro === 'number') return d.alt_baro;
+  return null;
+}
+function trfPos(a){              // Koppeln seit letztem Update
+  const dt = Math.min((Date.now() - a.t) / 1000 + (a.d.seen_pos || 0), 30);
+  const d = a.d;
+  let lon = d.lon, lat = d.lat;
+  if (d.gs && d.track != null){ [lon, lat] = move(lon, lat, d.track, d.gs / 1.94384 * dt); }
+  const alt = a.alt ?? 0;
+  const vs = d.baro_rate ?? d.geom_rate ?? 0;
+  return [lon, lat, (alt + vs * dt / 60) * FT + GEOID];
+}
+async function pollTraffic(){
+  if (!trfOn || trfBusy) return;
+  if (!navigator.onLine){ $('trfSt').textContent = 'Offline – kein ADS-B.'; return; }
+  const f = focusPoint(); if (!f){ $('trfSt').textContent = 'Näher heranzoomen oder Position aktivieren.'; return; }
+  trfBusy = true;
+  const prov = $('trfProv').value, r = Number($('trfR').value);
+  try {
+    const res = await fetchT(PROV[prov](f[1].toFixed(4), f[0].toFixed(4), r), {}, 8000);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json();
+    const list = j.ac || j.aircraft || [];
+    const hide = $('ownHex').value.trim().toLowerCase();
+    const now = Date.now(), seen = new Set();
+    for (const d of list){
+      if (d.lat == null || d.lon == null || d.alt_baro === 'ground') continue;
+      const hex = String(d.hex || '').toLowerCase();
+      if (!hex || hex === hide) continue;
+      seen.add(hex);
+      let a = traffic.get(hex);
+      if (!a){
+        a = { d, t: now };
+        a.ent = viewer.entities.add({
+          position: new C.CallbackProperty(() => { const p = trfPos(a); return C.Cartesian3.fromDegrees(p[0], p[1], p[2]); }, false),
+          billboard: { image: planeSvg, width: 30, height: 30, alignedAxis: C.Cartesian3.UNIT_Z,
+            rotation: new C.CallbackProperty(() => -C.Math.toRadians(a.d.track || 0), false),
+            color: new C.CallbackProperty(() => a.col || C.Color.CYAN, false), disableDepthTestDistance: Number.POSITIVE_INFINITY },
+          label: { text: new C.CallbackProperty(() => a.txt || '', false), font: '600 12px ui-monospace,monospace',
+            fillColor: new C.CallbackProperty(() => a.col || C.Color.CYAN, false), outlineColor: C.Color.BLACK, outlineWidth: 3,
+            style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, 26), disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            distanceDisplayCondition: new C.DistanceDisplayCondition(0, 150000) }
+        });
+        a.ent._trf = a;
+        traffic.set(hex, a);
+      }
+      a.d = d; a.t = now; a.alt = trfAltFt(d);
+    }
+    for (const [hex, a] of traffic) if (!seen.has(hex) && now - a.t > 60000){ viewer.entities.remove(a.ent); traffic.delete(hex); }
+    styleTraffic();
+    $('trfSt').textContent = `${seen.size} Flugzeuge (${prov}) · ${new Date().toLocaleTimeString('de-CH')}`;
+  } catch(e){
+    $('trfSt').textContent = `Fehler bei ${prov}: ${e.message || e}. Anderen Anbieter wählen.`;
+  }
+  trfBusy = false;
+}
+function styleTraffic(){
+  const ownFt = own.valid ? (own.altM - GEOID) / FT : null;
+  for (const a of traffic.values()){
+    const d = a.d, cs = (d.flight || d.r || d.hex || '').trim();
+    let rel = '', col = C.Color.CYAN;
+    if (ownFt !== null && a.alt !== null){
+      const da = a.alt - ownFt, p = trfPos(a), [dist] = distBrg(own.lon, own.lat, p[0], p[1]);
+      const vs = d.baro_rate ?? d.geom_rate ?? 0;
+      rel = (da >= 0 ? '+' : '−') + pad3(Math.abs(da) / 100).replace(/^0/, '') + (vs > 500 ? '↑' : vs < -500 ? '↓' : '');
+      a.dist = dist; a.da = da;
+      col = dist < 3 * NM && Math.abs(da) < 1000 ? C.Color.fromCssColorString('#ff3030')
+          : dist < 6 * NM && Math.abs(da) < 2500 ? C.Color.fromCssColorString('#ffb400') : C.Color.CYAN;
+    }
+    const alt = a.alt === null ? '' : a.alt >= 10000 ? 'FL' + pad3(a.alt / 100) : Math.round(a.alt / 100) * 100 + 'ft';
+    a.txt = cs + (d.t ? ' ' + d.t : '') + '\n' + (rel || alt);
+    a.col = col;
+  }
+}
+function setTrf(on){
+  trfOn = on; CFG.trfOn = on; saveCfg(); $('trfOn').checked = on;
+  clearInterval(trfTimer); trfTimer = null;
+  if (on){ pollTraffic(); trfTimer = setInterval(pollTraffic, 5000); }
+  else { for (const a of traffic.values()) viewer.entities.remove(a.ent); traffic.clear(); $('trfSt').textContent = 'Aus'; }
+}
+$('trfProv').value = CFG.trfProv || 'lol';
+$('trfProv').onchange = e => { CFG.trfProv = e.target.value; saveCfg(); pollTraffic(); };
+$('trfR').value = CFG.trfR || 25; $('trfRV').textContent = $('trfR').value + ' NM';
+$('trfR').oninput = e => { $('trfRV').textContent = e.target.value + ' NM'; CFG.trfR = Number(e.target.value); saveCfg(); };
+$('ownHex').value = CFG.ownHex || '';
+$('ownHex').onchange = e => { CFG.ownHex = e.target.value.trim(); saveCfg(); };
+$('trfOn').onchange = e => setTrf(e.target.checked);
+setTrf(trfOn);
+
+// ---------- Eigene Position ----------
+const trail = [];
+const arrowSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M32 4 L38 26 L60 36 L60 41 L38 36 L36 52 L44 58 L44 61 L32 58 L20 61 L20 58 L28 52 L26 36 L4 41 L4 36 L26 26 Z" fill="#ff4fd8" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>');
+const ownPos = () => own.valid ? C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM) : undefined;
+const ownEnt = viewer.entities.add({ show: false, position: new C.CallbackProperty(ownPos, false),
+  billboard: { image: arrowSvg, width: 44, height: 44, alignedAxis: C.Cartesian3.UNIT_Z,
+    rotation: new C.CallbackProperty(() => -C.Math.toRadians(own.trk), false), disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+const dropLine = viewer.entities.add({ show: false, polyline: { width: 1.5, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.7),
+  positions: new C.CallbackProperty(() => own.valid ? [ownPos(), C.Cartesian3.fromDegrees(own.lon, own.lat, own.gndM ?? 0)] : [], false) } });
+const trailEnt = viewer.entities.add({ show: false, polyline: { width: 3, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.8),
+  positions: new C.CallbackProperty(() => trail, false) } });
+const predEnt = viewer.entities.add({ show: false, polyline: { width: 2,
+  material: new C.PolylineDashMaterialProperty({ color: C.Color.WHITE.withAlpha(0.8), dashLength: 10 }),
+  positions: new C.CallbackProperty(() => { if (!own.valid) return [];
+    const t = Number($('look').value), [x, y] = move(own.lon, own.lat, own.trk, own.gs / 1.94384 * t);
+    return [ownPos(), C.Cartesian3.fromDegrees(x, y, own.altM + own.vs * FT * t / 60)]; }, false) } });
+
+let lastGnd = 0, lastAlt = null;
+function updateOwn(lon, lat, altM, trk, gsKt){
+  const now = performance.now();
+  if (lastAlt){ const dt = (now - lastAlt.t) / 60000; if (dt > 0.005){ const v = (altM - lastAlt.a) / FT / dt; own.vs = own.vs * 0.7 + v * 0.3; lastAlt = { a: altM, t: now }; } }
+  else lastAlt = { a: altM, t: now };
+  Object.assign(own, { lon, lat, altM, trk: (trk + 360) % 360, gs: gsKt, valid: true });
+  ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = true;
+  const p = C.Cartesian3.fromDegrees(lon, lat, altM), lp = trail[trail.length - 1];
+  if (!lp || C.Cartesian3.distance(lp, p) > 80){ trail.push(p); if (trail.length > 1500) trail.shift(); }
+  const h = globe.getHeight(C.Cartographic.fromDegrees(lon, lat));
+  if (h !== undefined) own.gndM = h;
+  else if (terrainReady && now - lastGnd > 2000){
+    lastGnd = now;
+    const c = [C.Cartographic.fromDegrees(lon, lat)];
+    C.sampleTerrainMostDetailed(viewer.terrainProvider, c).then(r => { if (r[0].height !== undefined) own.gndM = r[0].height; }).catch(() => {});
+  }
+}
+function drawHud(){
+  if (!own.valid) return;
+  $('gs').textContent = Math.round(own.gs);
+  $('trk').textContent = pad3(own.trk % 360);
+  $('alt').textContent = Math.round((own.altM - GEOID) / FT / 10) * 10;
+  $('vs').textContent = (own.vs > 0 ? '+' : '') + Math.round(own.vs / 50) * 50;
+  if (own.gndM !== undefined){
+    const agl = (own.altM - own.gndM) / FT;
+    $('agl').textContent = Math.round(agl / 10) * 10;
+    $('agl').classList.toggle('low', agl < 1000);
+  }
+}
+
+// ---------- Lagebild & Warnungen ----------
+let audioCtx = null, lastBeep = 0;
+function beep(hi){
+  if (!$('beep').checked || !audioCtx) return;
+  const now = performance.now(); if (now - lastBeep < 4000) return; lastBeep = now;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.frequency.value = hi ? 1100 : 750; g.gain.value = 0.15;
+  o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.25);
+}
+$('beep').onchange = e => { if (e.target.checked && !audioCtx){ try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(err){} } };
+
+const row = (s, extra) => `<div class="row"><span class="tag" style="background:${CATS[s.cat].col}">${esc(s.cls || s.cat)}</span>` +
+  `<span>${esc(s.name || s.kind)}${s.hx ? ' <small>(HX)</small>' : ''}</span><span class="lim">${esc(s.loTxt)} – ${esc(s.upTxt)}${extra || ''}</span></div>`;
+const fmtT = t => t < 60 ? Math.round(t) + ' s' : Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0') + ' min';
+
+function situation(){
+  if (!own.valid) return;
+  drawHud();
+  styleTraffic();
+  const altFt = (own.altM - GEOID) / FT, gndFt = own.gndM !== undefined ? (own.gndM - GEOID) / FT : 0;
+  const inside = [], above = [], below = [], alerts = [];
+  const look = Number($('look').value);
+  for (const s of spaces){
+    if (!CATS[s.cat].on || s.cat === 'FIR' || s.cat === 'AWY') continue;
+    const lo = limFt(s.lo, gndFt, false), up = limFt(s.up, gndFt, true);
+    const lat = inSpace(s, own.lon, own.lat);
+    if (lat){
+      if (altFt >= lo && altFt <= up) inside.push(s);
+      else if (altFt < lo) above.push({ s, d: lo - altFt });
+      else below.push({ s, d: altFt - up });
+    }
+    if (!$('wOn').checked || !CATS[s.cat].warn || s.inactive) continue;
+    const isIn = lat && altFt >= lo && altFt <= up;
+    if (isIn) continue;
+    // vertikal: knapp unter der Untergrenze und steigend
+    if (lat && altFt < lo && lo - altFt < 300 && own.vs > 100){ alerts.push({ lvl: 'a', t: `Untergrenze ${s.cls ? s.cls + ' ' : ''}${s.name} in ${Math.round(lo - altFt)} ft`, s: s.loTxt, p: 2 }); continue; }
+    if (lat && altFt > up && altFt - up < 300 && own.vs < -100){ alerts.push({ lvl: 'a', t: `Obergrenze ${s.cls ? s.cls + ' ' : ''}${s.name} in ${Math.round(altFt - up)} ft`, s: s.upTxt, p: 2 }); continue; }
+    // Vorausschau entlang Kurs
+    if (own.gs < 20) continue;
+    for (let t = 5; t <= look; t += 5){
+      const [x, y] = move(own.lon, own.lat, own.trk, own.gs / 1.94384 * t);
+      const a = altFt + own.vs * t / 60;
+      if (a >= lo && a <= up && inSpace(s, x, y)){
+        const red = s.cat === 'NTM' || s.dabsAct || s.cat === 'R' || s.cat === 'P' || s.cat === 'DNG' || s.cat === 'TRA' || s.cat === 'C' || s.cat === 'D' || s.cat === 'CTR' || s.cat === 'TMA' || s.cat === 'CTA';
+        alerts.push({ lvl: red ? 'r' : 'a', t: `${s.cls || CATS[s.cat].n.split(' ')[0]} · ${s.name} in ${fmtT(t)}`, s: `${s.loTxt} – ${s.upTxt}`, p: red ? 1 : 2, tt: t });
+        break;
+      }
+    }
+  }
+  // Hindernisse: innerhalb 1 km voraus/seitlich, Spitze höher als ALT-500 ft
+  if ($('wObs').checked && obs.length){
+    let best = null;
+    const ahead = move(own.lon, own.lat, own.trk, Math.max(own.gs / 1.94384 * 30, 300));
+    for (const o of obs){
+      const topFt = o.top / FT;
+      if (topFt < altFt - 500) continue;
+      for (const part of o.geom){
+        let d = Infinity;
+        if (o.kind === 'line') for (let i = 0; i < part.length - 1; i++)
+          d = Math.min(d, distSeg(own.lon, own.lat, part[i][0], part[i][1], part[i+1][0], part[i+1][1]), distSeg(ahead[0], ahead[1], part[i][0], part[i][1], part[i+1][0], part[i+1][1]));
+        else for (const c of part) d = Math.min(d, distBrg(own.lon, own.lat, c[0], c[1])[0], distBrg(ahead[0], ahead[1], c[0], c[1])[0]);
+        if (d < 1000 && (!best || d < best.d)) best = { o, d, topFt };
+      }
+    }
+    if (best) alerts.push({ lvl: best.topFt > altFt - 200 ? 'r' : 'a', p: 0,
+      t: `HINDERNIS ${best.o.type === 'TRANSMISSION_LINE' ? 'Leitung/Seil' : best.o.type} ${(best.d / 1000).toFixed(1)} km`,
+      s: `Spitze ${Math.round(best.topFt / 10) * 10} ft · ${Math.round(best.o.h)} m AGL` });
+  }
+  // Verkehr
+  if ($('wTrf').checked && trfOn){
+    for (const a of traffic.values()){
+      if (a.dist === undefined || a.dist > 3 * NM || Math.abs(a.da) > 1000) continue;
+      const p = trfPos(a), [, brg] = distBrg(own.lon, own.lat, p[0], p[1]);
+      const clock = Math.round(((brg - own.trk + 360) % 360) / 30) || 12;
+      alerts.push({ lvl: a.dist < 1.5 * NM && Math.abs(a.da) < 600 ? 'r' : 'a', p: 1,
+        t: `VERKEHR ${clock} Uhr, ${(a.dist / NM).toFixed(1)} NM, ${a.da >= 0 ? '+' : '−'}${Math.round(Math.abs(a.da) / 100) * 100} ft`,
+        s: (a.d.flight || a.d.hex || '').trim() });
+    }
+  }
+  alerts.sort((a, b) => a.p - b.p || (a.lvl === 'r' ? -1 : 1) || (a.tt || 0) - (b.tt || 0));
+  $('alerts').innerHTML = alerts.slice(0, 4).map(a => `<div class="al ${a.lvl}">${esc(a.t)}<small>${esc(a.s)}</small></div>`).join('');
+  if (alerts.length) beep(alerts.some(a => a.lvl === 'r'));
+
+  above.sort((a, b) => a.d - b.d); below.sort((a, b) => a.d - b.d);
+  let h = '<h4>Im Luftraum</h4>' + (inside.length ? inside.map(s => row(s)).join('') : '<div class="row">Kein erfasster Luftraum (Klasse E/G gemäss Karte)</div>');
+  if (above[0]) h += '<h4 style="margin-top:6px">Darüber</h4>' + row(above[0].s, ` · +${Math.round(above[0].d)} ft`);
+  if (below[0]) h += '<h4 style="margin-top:6px">Darunter</h4>' + row(below[0].s);
+  const f = inside.find(s => s.freq);
+  if (f) h += `<div class="row" style="margin-top:4px;color:var(--acc)">${esc(f.cs || '')} ${esc(f.freq)}</div>`;
+  $('asp').innerHTML = h;
+}
+setInterval(situation, 1000);
+$('look').oninput = e => $('lookV').textContent = e.target.value + ' s';
+
+// ---------- Antippen: Info ----------
+const info = $('info');
+new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(ev => {
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  const picks = scene.drillPick(ev.position, 10);
+  const seen = new Set(), html = [];
+  for (const p of picks){
+    const id = p.id;
+    if (!id || seen.has(id._space || id._trf || id)) continue;
+    if (id._space && id.show && id._space.src === 'NOTAM'){
+      const s = id._space; seen.add(s);
+      html.push(ntmHtml(s.ntm));
+    } else if (id._space && id.show){
+      const s = id._space; seen.add(s);
+      html.push(`<div><b>${esc(s.cls ? 'Klasse ' + s.cls + ' · ' : '')}${esc(s.name || '')}</b> <small>${esc(s.desig || '')}</small><br>` +
+        `${esc(CATS[s.cat].n)} · ${esc(s.loTxt)} – ${esc(s.upTxt)}` +
+        (s.dabsAct ? '<br><b style="color:#ff5c7a">Laut DABS aktiv</b>' + (dabs && dabs.seg[areaKey(s.name)] ? `<br><small>${esc(dabs.seg[areaKey(s.name)])}</small>` : '') : '') +
+        (s.hx ? '<br>HX – Aktivität via DABS/NOTAM prüfen' : '') + (s.dabs && !s.dabsAct ? '<br>DABS-relevant (im geladenen DABS nicht gefunden – selbst prüfen)' : '') +
+        (s.inactive ? '<br><i>Lokale Vereinbarung – kleinerer Perimeter gilt</i>' : '') +
+        (s.freq ? `<br>${esc(s.cs || '')} ${esc(s.freq)}` : '') + (s.info ? `<br><small>${esc(s.info)}</small>` : '') + `<br><small>Quelle: ${esc(s.src)}</small></div>`);
+    } else if (id._trf){
+      const a = id._trf, d = a.d; seen.add(a);
+      html.push(`<div><b>${esc((d.flight || '').trim() || d.hex)}</b> ${esc(d.r || '')} ${esc(d.t || '')}<br>` +
+        `${a.alt === null ? '' : esc(Math.round(a.alt)) + ' ft'} · ${esc(Math.round(d.gs || 0))} kt · ${esc(pad3(d.track || 0))}°` +
+        (d.squawk ? ` · SQ ${esc(d.squawk)}` : '') + `<br><small>ICAO ${esc(d.hex)} · ADS-B</small></div>`);
+    } else if (id.type !== undefined && id.h !== undefined){
+      seen.add(id);
+      html.push(`<div><b>Hindernis</b> ${esc(id.type)}<br>${esc(Math.round(id.h))} m AGL · Spitze ${esc(Math.round(id.top))} m / ${esc(Math.round(id.top / FT))} ft AMSL` +
+        `<br>Markierung: ${esc(id.mark || '–')} · Befeuerung: ${esc(id.light || '–')}<br><small>${esc(id.reg || '')} · BAZL</small></div>`);
+    }
+    if (html.length >= 4) break;
+  }
+  if (!html.length){ info.style.display = 'none'; return; }
+  info.innerHTML = html.join('<hr>');
+  info.style.display = 'block';
+  info.style.left = Math.max(8, Math.min(ev.position.x + 12, innerWidth - 310)) + 'px';
+  info.style.top = Math.max(8, Math.min(ev.position.y + 12, innerHeight - 220)) + 'px';
+}, C.ScreenSpaceEventType.LEFT_CLICK);
+
+// ---------- Quellen: GPS / Demo ----------
+let src = 'off', gpsWatch = null, demoT = 0, lastFrame = 0, prevFix = null;
+function setSrc(k){
+  src = k;
+  ['Gps','Demo','Off'].forEach(n => $('src' + n).classList.toggle('on', n.toLowerCase() === k));
+  if (gpsWatch !== null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
+  lastAlt = null; own.vs = 0;
+  if (k === 'gps'){
+    if (!navigator.geolocation){ $('aspSt').textContent = 'Kein GPS im Browser.'; return; }
+    gpsWatch = navigator.geolocation.watchPosition(pos => {
+      const c = pos.coords;
+      let trk = c.heading, gs = c.speed != null ? c.speed * 1.94384 : null;
+      if (prevFix && (trk == null || isNaN(trk) || gs == null)){
+        const [d, b] = distBrg(prevFix.lon, prevFix.lat, c.longitude, c.latitude), dt = (pos.timestamp - prevFix.t) / 1000;
+        if (d > 5){ trk = b; if (gs == null && dt > 0) gs = d / dt * 1.94384; }
+      }
+      prevFix = { lon: c.longitude, lat: c.latitude, t: pos.timestamp };
+      // Geolocation-API: Höhe über WGS84-Ellipsoid
+      updateOwn(c.longitude, c.latitude, c.altitude != null ? c.altitude : 1000 + GEOID, trk ?? own.trk, gs ?? 0);
+    }, e => { $('alerts').innerHTML = `<div class="al a">GPS-Fehler: ${esc(e.message)}</div>`; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  }
+  if (k === 'demo'){ demoT = 0; trail.length = 0; }
+  if (k === 'off'){ own.valid = false; ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = false; $('alerts').innerHTML = ''; }
+}
+$('srcGps').onclick = () => setSrc('gps'); $('srcDemo').onclick = () => setSrc('demo'); $('srcOff').onclick = () => setSrc('off');
+
+const ROUTE = [ // lon, lat, ft AMSL – Bern-Belp – Emmental – Zürich TMA – Zug – Brünig – Thun – Bern
+  [7.499,46.912,1700],[7.56,46.97,3500],[7.62,47.06,4500],[7.79,47.21,4500],[7.95,47.33,4500],
+  [8.20,47.39,4000],[8.45,47.33,3500],[8.62,47.25,3500],[8.72,47.20,4500],[8.52,47.12,5500],
+  [8.40,46.98,7500],[8.15,46.80,8500],[7.95,46.70,8000],[7.70,46.70,6500],[7.62,46.78,5000],
+  [7.55,46.86,3500],[7.499,46.912,1700]];
+const legs = []; let routeLen = 0;
+for (let i = 0; i < ROUTE.length - 1; i++){
+  const a = ROUTE[i], b = ROUTE[i + 1], [d, brg] = distBrg(a[0], a[1], b[0], b[1]);
+  legs.push({ a, b, d, brg, s0: routeLen }); routeLen += d;
+}
+const DEMO_KT = 110;
+function demoStep(dt){
+  demoT += dt * Number($('warp').value);
+  const s = (demoT * DEMO_KT / 1.94384) % routeLen;
+  const leg = legs.find(l => s >= l.s0 && s < l.s0 + l.d) || legs[legs.length - 1];
+  const f = (s - leg.s0) / leg.d;
+  const lon = leg.a[0] + (leg.b[0] - leg.a[0]) * f, lat = leg.a[1] + (leg.b[1] - leg.a[1]) * f;
+  const ft = leg.a[2] + (leg.b[2] - leg.a[2]) * f;
+  updateOwn(lon, lat, ft * FT + GEOID, leg.brg, DEMO_KT);
+  // VS im Demo auf Echtzeit umrechnen (Zeitraffer)
+  own.vs = (leg.b[2] - leg.a[2]) / (leg.d / (DEMO_KT / 1.94384)) * 60;
+}
+$('warp').oninput = e => $('warpV').textContent = '×' + e.target.value;
+
+// ---------- NOTAM & DABS ----------
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+const SUBJ = { RT:'Temp. Beschränkung', RD:'Gefahrengebiet', RR:'Beschränkungsgebiet', RP:'Sperrgebiet', RA:'Luftraumreservation',
+  RM:'Mil. Übungsgebiet', RO:'Überflugverbot', WM:'Schiessen/Raketen', WU:'Drohnen (UAS)', WP:'Fallschirmabsprünge', WB:'Kunstflug',
+  WE:'Übung', WG:'Segel-/Hängegleiter', WL:'Ballon/Laser', WA:'Flugvorführung', WH:'Helikopter/Hochenergie', WW:'Signifikante Aktivität',
+  WF:'Luftbetankung', WJ:'Schlepp/Banner', WT:'Massenflug', WZ:'Modellflug', AC:'Kontrollzone', AT:'TMA', AE:'Kontrollbezirk',
+  AF:'FIR', AR:'ATS-Route', OB:'Hindernis', OL:'Hindernisbefeuerung', MR:'Piste', FA:'Flugplatz', NV:'VOR', ND:'DME', IC:'ILS' };
+let ntmRaw = null, ntmParsed = [], dabs = null, dabsBuf = null;
+const fmtZ = ms => { if (!isFinite(ms)) return 'PERM'; const d = new Date(ms);
+  return String(d.getUTCDate()).padStart(2,'0') + '.' + String(d.getUTCMonth() + 1).padStart(2,'0') + ' ' + String(d.getUTCHours()).padStart(2,'0') + String(d.getUTCMinutes()).padStart(2,'0') + 'Z'; };
+function nDate(s){ const m = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(s || ''); return m ? Date.UTC(2000 + +m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
+function cDeg(v, hemi, isLon){
+  const d = isLon ? 3 : 2, [ip, fp] = v.split('.');
+  const deg = +ip.slice(0, d), min = +ip.slice(d, d + 2) || 0, sec = ip.length > d + 2 ? parseFloat(ip.slice(d + 2) + (fp ? '.' + fp : '')) : 0;
+  const x = deg + min / 60 + sec / 3600; return hemi === 'S' || hemi === 'W' ? -x : x;
+}
+function coordsIn(t){
+  const out = [], re = /(\d{4,6}(?:\.\d+)?)([NS])\s*(\d{5,7}(?:\.\d+)?)([EW])/g; let m;
+  while ((m = re.exec(t))){
+    const la = m[1].split('.')[0].length, lo = m[3].split('.')[0].length;
+    if (!((la === 4 && lo === 5) || (la === 6 && lo === 7))) continue;
+    out.push({ i: m.index, lon: cDeg(m[3], m[4], true), lat: cDeg(m[1], m[2], false) });
+  }
+  return out;
+}
+function parseLimitText(t){
+  t = String(t || '').toUpperCase().trim();
+  if (!t) return null;
+  if (/^(GND|SFC)/.test(t)) return lim(0, 'GND');
+  if (/UNL/.test(t)) return Object.assign(lim(66000, 'STD'), { fl: 1 });
+  let m = /FL\s*(\d{2,3})/.exec(t); if (m) return Object.assign(lim(+m[1] * 100, 'STD'), { fl: 1 });
+  m = /(\d+(?:\.\d+)?)\s*(FT|M)\b\s*(AGL|AMSL|MSL|SFC|GND)?/.exec(t);
+  if (m){ const ft = m[2] === 'M' ? +m[1] / FT : +m[1]; const agl = m[3] === 'AGL' || m[3] === 'SFC' || m[3] === 'GND';
+    return agl ? (ft === 0 ? lim(0, 'GND') : lim(ft, 'AGL')) : lim(ft, 'MSL'); }
+  return null;
+}
+function circle(lon, lat, rM, n = 48){ const r = []; for (let i = 0; i <= n; i++) r.push(move(lon, lat, i * 360 / n, rM)); return r; }
+function parseNotam(n){
+  const full = String(n.full || '').replace(/\r/g, '');
+  if (!full) return null;
+  const id = (full.match(/\b([A-Z]\d{4}\/\d{2})\b/) || [])[1] || String(n.id || '?');
+  const q = /Q\)\s*([A-Z]{4})\/Q([A-Z]{2})([A-Z]{2})\/[^/]*\/[^/]*\/[^/]*\/(\d{3})\/(\d{3})\/(\d{4}[NS])(\d{5}[EW])(\d{3})/.exec(full);
+  const B = /B\)\s*(\d{10})/.exec(full), Cm = /C\)\s*(\d{10}|PERM)/.exec(full);
+  const start = nDate(B && B[1]) ?? (Date.parse(n.start) || 0);
+  const end = Cm && Cm[1] === 'PERM' ? Infinity : nDate(Cm && Cm[1]) ?? (Date.parse(n.end) || Infinity);
+  const D = (/\bD\)\s*([\s\S]*?)(?=\s+E\)\s)/.exec(full) || [])[1] || '';
+  let E = (/\bE\)\s*([\s\S]*?)(?=\s+F\)\s|\s*CREATED:|\s*SOURCE:|$)/.exec(full) || [])[1] || full;
+  const FG = /\bF\)\s*(.+?)\s+G\)\s*([^\n)]+)/.exec(full);
+  const subj = q ? q[2] : '', cond = q ? q[3] : '';
+  let lo = FG ? parseLimitText(FG[1]) : null, up = FG ? parseLimitText(FG[2]) : null;
+  if (!lo) lo = q && +q[4] > 0 ? Object.assign(lim(+q[4] * 100, 'STD'), { fl: 1 }) : lim(0, 'GND');
+  if (!up) up = q ? Object.assign(lim(+q[5] * 100, 'STD'), { fl: 1 }) : lim(19500, 'STD');
+  const cs = coordsIn(E), polys = [], pts = [];
+  const isObs = /^O[BL]/.test(subj);
+  if (isObs){ for (const c of cs) pts.push([c.lon, c.lat]); }
+  else {
+    const rre = /RADIUS\s*([\d.]+)\s*(KM|NM|M)\b/g; let m, used = false;
+    while ((m = rre.exec(E))){
+      let best = null;
+      for (const c of cs){ const d = Math.abs(c.i - m.index); if (d < 90 && (!best || d < best.d)) best = { c, d }; }
+      if (best){ const rM = +m[1] * (m[2] === 'NM' ? NM : m[2] === 'KM' ? 1000 : 1); polys.push([circle(best.c.lon, best.c.lat, rM)]); used = true; break; }
+    }
+    if (!used && cs.length >= 3){
+      const ring = cs.map(c => [c.lon, c.lat]);
+      if (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1]) ring.push(ring[0]);
+      polys.push([ring]);
+    } else if (!used && q && +q[8] <= 25 && /^[RWA]/.test(subj)){
+      const lat = cDeg(q[6].slice(0, 4), q[6][4], false), lon = cDeg(q[7].slice(0, 5), q[7][5], true);
+      polys.push([circle(lon, lat, Math.max(+q[8], 1) * NM)]);
+    }
+  }
+  let aglM = 0, topM = null, m2;
+  if (isObs){
+    if ((m2 = /([\d.]+)\s*M\s*\/\s*[\d.]+\s*FT\s*AGL/.exec(E))) aglM = +m2[1];
+    else if ((m2 = /([\d.]+)\s*FT\s*AGL/.exec(E))) aglM = +m2[1] * FT;
+    if ((m2 = /([\d.]+)\s*M\s*\/\s*[\d.]+\s*FT\s*AMSL/.exec(E))) topM = +m2[1];
+    else if ((m2 = /([\d.]+)\s*FT\s*AMSL/.exec(E))) topM = +m2[1] * FT;
+  }
+  return { id, loc: n.loc || (q && q[1]) || '', subj, cond, start, end, sched: D.trim(), e: E.trim(), lo, up, polys, pts, aglM, topM, full };
+}
+function inWindow(n){
+  const now = Date.now(), w = $('ntmWin').value;
+  if (w === 'all') return n.end >= now;
+  if (w === '24') return n.start <= now + 864e5 && n.end >= now;
+  return n.start <= now && n.end >= now;
+}
+function areaKey(name){ const m = /LS-?\s?([RDP])\s?-?(\d{1,3}[A-Z]?)/i.exec(name || ''); return m ? ('LS-' + m[1] + m[2]).toUpperCase() : null; }
+function ntmHtml(n){
+  const dseg = dabs && dabs.seg[n.id];
+  return `<div><b>${esc(n.id)}</b> ${esc(n.loc)} · ${esc(SUBJ[n.subj] || n.subj || 'NOTAM')}${dseg ? '<span class="dabs">DABS</span>' : ''}<br>` +
+    `${esc(fmtZ(n.start))} – ${esc(fmtZ(n.end))} · ${esc(limTxt(n.lo))} – ${esc(limTxt(n.up))}` +
+    (n.sched ? `<br><small>Zeiten: ${esc(n.sched)}</small>` : '') + (dseg ? `<br><small>DABS: ${esc(dseg)}</small>` : '') +
+    `<pre class="nt">${esc(n.full)}</pre></div>`;
+}
+function setNtm(list){
+  for (const s of spaces) if (s.src === 'NOTAM') for (const e of s.ent) viewer.entities.remove(e);
+  spaces = spaces.filter(s => s.src !== 'NOTAM');
+  for (const s of list){ buildSpace(s); spaces.push(s); }
+}
+function setNtmObs(list){
+  for (let i = obs.length - 1; i >= 0; i--) if (obs[i].ntm){ obsIds.delete(obs[i].id); obs.splice(i, 1); }
+  for (const o of list){ obsIds.add(o.id); obs.push(o); }
+  redrawObs();
+}
+function renderNotams(){
+  if (!ntmParsed.length){ renderNtmList(); return; }
+  const act = ntmParsed.filter(inWindow), sp = [], ob = [];
+  for (const n of act){
+    if (n.polys.length){
+      const s = { src: 'NOTAM', name: n.id + ' ' + (SUBJ[n.subj] || n.subj || ''), desig: n.loc, kind: 'NOTAM', cls: '',
+        lo: n.lo, up: n.up, polys: mkPolys(n.polys), nid: n.id, ntm: n,
+        timeTxt: fmtZ(n.start) + '–' + fmtZ(n.end) + (n.sched ? ' ' + n.sched.slice(0, 40) : '') };
+      s.dabsAct = !!(dabs && dabs.ids.has(n.id));
+      sp.push(s);
+    }
+    if (n.pts.length && (n.topM || n.aglM)){
+      for (const [k, p] of n.pts.entries())
+        ob.push({ id: 'N:' + n.id + ':' + k, type: 'NOTAM ' + (SUBJ[n.subj] || 'Hindernis'), h: n.aglM || 0,
+          top: n.topM ?? 0, geom: [[[p[0], p[1], n.topM ?? undefined]]], kind: 'pt', ntm: true, reg: n.id, mark: '', light: '' });
+    }
+  }
+  setNtm(sp); setNtmObs(ob.filter(o => o.top));
+  applyDabs(false);
+  refreshSpaces(); renderNtmList();
+  $('ntmSt').textContent = `${ntmRaw ? ntmRaw.source : ''} · ${act.length} NOTAMs im Zeitfenster, ${sp.length} Gebiete, ${ob.length} Hindernisse grafisch` +
+    (ntmRaw ? ` · Stand ${new Date(ntmRaw.fetched).toLocaleString('de-CH')}` : '') + (ntmRaw && ntmRaw.offline ? ' (Offline-Kopie)' : '');
+}
+function applyDabs(refresh = true){
+  for (const s of spaces){
+    let act = false;
+    if (dabs){ act = s.src === 'NOTAM' ? dabs.ids.has(s.nid) : !!(areaKey(s.name) && dabs.areas.has(areaKey(s.name))); }
+    if (act !== !!s.dabsAct){ s.dabsAct = act; for (const e of s.ent) viewer.entities.remove(e); buildSpace(s); }
+  }
+  if (refresh){ refreshSpaces(); renderNtmList(); }
+}
+function renderNtmList(){
+  const f = $('ntmFilter').value.trim().toLowerCase();
+  const rows = ntmParsed.filter(inWindow).filter(n => !f || (n.id + ' ' + n.subj + ' ' + (SUBJ[n.subj] || '') + ' ' + n.e).toLowerCase().includes(f));
+  rows.sort((a, b) => (+!!(dabs && dabs.ids.has(b.id)) - +!!(dabs && dabs.ids.has(a.id))) || (+!!(b.polys.length || b.pts.length) - +!!(a.polys.length || a.pts.length)) || a.start - b.start);
+  const known = new Set(ntmParsed.map(n => n.id));
+  const only = dabs ? [...dabs.ids].filter(i => !known.has(i) && (!f || i.toLowerCase().includes(f) || (dabs.seg[i] || '').toLowerCase().includes(f))) : [];
+  $('ntmList').innerHTML = rows.slice(0, 300).map(n =>
+    `<div class="nl" data-id="${esc(n.id)}"><b>${esc(n.id)}</b> <span class="tag" style="background:${n.polys.length || n.pts.length ? '#ff1744' : '#4b5563'};color:#fff">${esc(n.subj || '–')}</span>` +
+    `${dabs && dabs.ids.has(n.id) ? '<span class="dabs">DABS</span>' : ''} <small>${esc(SUBJ[n.subj] || '')}</small><br>` +
+    `<small>${esc(fmtZ(n.start))} – ${esc(fmtZ(n.end))} · ${esc(limTxt(n.lo))} – ${esc(limTxt(n.up))}</small><br><small>${esc(n.e.slice(0, 120))}</small></div>`).join('') +
+    only.map(i => `<div class="nl"><b>${esc(i)}</b><span class="dabs">DABS</span> <small>nur im DABS (NOTAM nicht geladen)</small><br><small>${esc(dabs.seg[i] || '')}</small></div>`).join('') ||
+    '<div class="st">Keine NOTAMs im Zeitfenster.</div>';
+}
+$('ntmList').addEventListener('click', e => {
+  const el = e.target.closest('.nl[data-id]'); if (!el) return;
+  const n = ntmParsed.find(x => x.id === el.dataset.id); if (!n) return;
+  info.innerHTML = ntmHtml(n); info.style.display = 'block';
+  info.style.left = Math.max(8, innerWidth / 2 - 150) + 'px'; info.style.top = '90px';
+  const p = n.polys[0] ? n.polys[0][0][0] : n.pts[0];
+  if (p){
+    const c = n.polys[0] ? centroid(n.polys[0][0]) : p;
+    setCam('free');
+    viewer.camera.flyTo({ destination: C.Cartesian3.fromDegrees(c[0], c[1] - 0.25, 22000), orientation: { heading: 0, pitch: C.Math.toRadians(-45), roll: 0 } });
+  }
+});
+$('ntmFilter').oninput = renderNtmList;
+$('ntmWin').onchange = () => { CFG.ntmWin = $('ntmWin').value; saveCfg(); renderNotams(); };
+$('ntmLoc').value = CFG.ntmLoc || 'LSAS';
+$('ntmWin').value = CFG.ntmWin || 'now';
+
+async function loadNotams(){
+  const loc = ($('ntmLoc').value || 'LSAS').toUpperCase().replace(/\s+/g, '');
+  CFG.ntmLoc = loc; saveCfg();
+  $('ntmSt').textContent = 'Lade NOTAMs …';
+  try {
+    const r = await fetchT('/.netlify/functions/notams?loc=' + encodeURIComponent(loc), {}, 30000);
+    const j = await r.json().catch(() => ({ error: 'HTTP ' + r.status }));
+    if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status));
+    ntmRaw = j; await dataPut('notams', j);
+  } catch(e){
+    const c = await dataGet('notams');
+    if (c){ ntmRaw = Object.assign(c, { offline: true }); }
+    else { $('ntmSt').textContent = 'NOTAM: ' + (e.message || e); return; }
+  }
+  const seen = new Set();
+  ntmParsed = (ntmRaw.notams || []).map(n => { try { return parseNotam(n); } catch(err){ return null; } })
+    .filter(n => n && !seen.has(n.id) && seen.add(n.id));
+  renderNotams();
+  if (ntmRaw.offline && Date.now() - ntmRaw.fetched > 6 * 3600e3)
+    $('ntmSt').textContent += ' · ACHTUNG: älter als 6 h';
+}
+async function pdfText(buf){
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+  let t = '';
+  for (let p = 1; p <= pdf.numPages; p++){
+    const c = await (await pdf.getPage(p)).getTextContent();
+    t += c.items.map(i => i.str + (i.hasEOL ? '\n' : ' ')).join('') + '\n';
+  }
+  return t;
+}
+function parseDabs(text, meta){
+  const ids = new Set(text.match(/\b[A-Z]\d{4}\/\d{2}\b/g) || []);
+  const areas = new Set((text.match(/LS-?\s?[RDP]\s?-?\d{1,3}[A-Z]?/gi) || []).map(areaKey).filter(Boolean));
+  const seg = {};
+  const flat = text.replace(/\s+/g, ' ');
+  for (const k of [...ids, ...areas]){
+    const i = flat.indexOf(k) >= 0 ? flat.indexOf(k) : flat.search(new RegExp(k.replace('LS-', 'LS-?\\s?').replace(/([RDP])/, '$1\\s?'), 'i'));
+    if (i >= 0) seg[k] = flat.slice(i, i + 200).trim();
+  }
+  return Object.assign({ ids, areas, seg, text }, meta);
+}
+async function loadDabs(){
+  const off = +$('dabsDay').value;
+  const d = new Date(Date.now() + off * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' });
+  $('dabsSt').textContent = 'Lade DABS ' + d + ' …';
+  try {
+    if (!window.pdfjsLib) throw new Error('PDF-Leser fehlt');
+    const r = await fetchT('/.netlify/functions/dabs?date=' + d, {}, 40000);
+    if (!r.ok){ const j = await r.json().catch(() => ({})); throw new Error(j.error || ('HTTP ' + r.status)); }
+    const buf = await r.arrayBuffer();
+    const text = await pdfText(buf.slice(0));
+    const meta = { date: d, version: r.headers.get('X-DABS-Version') || '?', fetched: Date.now() };
+    dabs = parseDabs(text, meta); dabsBuf = buf;
+    await dataPut('dabs', Object.assign({ text }, meta));
+    if (hasCache) await (await caches.open('smm-data')).put(dKey('dabs-pdf'), new Response(buf, { headers: { 'Content-Type': 'application/pdf' } }));
+  } catch(e){
+    const c = await dataGet('dabs');
+    if (c && c.date === d){ dabs = parseDabs(c.text, Object.assign({ offline: true }, c)); }
+    else { dabs = null; $('dabsSt').textContent = 'DABS: ' + (e.message || e) + (c ? ` (gespeichert nur ${c.date})` : ''); applyDabs(); return; }
+  }
+  $('dabsSt').textContent = `DABS ${dabs.date} Version ${dabs.version} · ${dabs.ids.size} NOTAMs, ${dabs.areas.size} Gebiete (${[...dabs.areas].join(', ') || '–'})` +
+    ` · geladen ${new Date(dabs.fetched).toLocaleTimeString('de-CH')}` + (dabs.offline ? ' (Offline-Kopie)' : '');
+  applyDabs();
+}
+$('dabsDay').onchange = loadDabs;
+$('ntmGo').onclick = () => { loadNotams(); loadDabs(); };
+$('dabsPdf').onclick = async () => {
+  let buf = dabsBuf;
+  if (!buf && hasCache){ const r = await (await caches.open('smm-data')).match(dKey('dabs-pdf')); if (r) buf = await r.arrayBuffer(); }
+  if (!buf){ $('dabsSt').textContent = 'Kein DABS-PDF geladen.'; return; }
+  window.open(URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })), '_blank');
+};
+loadNotams(); loadDabs();
+setInterval(() => { if (navigator.onLine){ loadNotams(); loadDabs(); } else renderNotams(); }, 15 * 60000);
+setInterval(() => renderNotams(), 5 * 60000);
+
+// ---------- Offline-Paket ----------
+const BB = [5.9, 45.8, 10.55, 47.85];
+const TERR = 'https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/';
+const PRE = { k: { icao: 11, ter: 11 }, s: { icao: 12, ter: 12 }, d: { icao: 13, ter: 13 } };
+const stripQ = u => { const x = new URL(u); return x.origin + x.pathname; };
+function mercTiles(z){
+  const n = 2 ** z, ty = lat => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
+  const out = [];
+  for (let x = Math.floor((BB[0] + 180) / 360 * n); x <= Math.floor((BB[2] + 180) / 360 * n); x++)
+    for (let y = ty(BB[3]); y <= ty(BB[1]); y++) out.push([z, x, y]);
+  return out;
+}
+function geoTiles(l, xyz){
+  const nx = 2 ** (l + 1), ny = 2 ** l, out = [];
+  for (let x = Math.floor((BB[0] + 180) / 360 * nx); x <= Math.floor((BB[2] + 180) / 360 * nx); x++)
+    for (let y = Math.floor((BB[1] + 90) / 180 * ny); y <= Math.floor((BB[3] + 90) / 180 * ny); y++)
+      out.push([l, x, xyz ? ny - 1 - y : y]);
+  return out;
+}
+function plan(){
+  const p = PRE[$('offPreset').value], lk = $('offLk').checked;
+  let icao = 0, ter = 0, lkn = 0;
+  for (let z = 6; z <= p.icao; z++) icao += mercTiles(z).length;
+  for (let l = 0; l <= p.ter; l++) ter += geoTiles(l).length;
+  if (lk) for (let z = 6; z <= Math.min(p.icao, 12); z++) lkn += mercTiles(z).length;
+  return { p, lk, icao, ter, lkn, mb: Math.round((icao * 70 + lkn * 45 + ter * 18) / 1024) };
+}
+function showEst(){
+  const e = plan();
+  $('offEst').textContent = `≈ ${(e.icao + e.ter + e.lkn).toLocaleString('de-CH')} Kacheln (ICAO ${e.icao}, Gelände ${e.ter}${e.lk ? ', LK ' + e.lkn : ''}) · grob ${e.mb} MB + Hindernisse/Lufträume`;
+  CFG.offPreset = $('offPreset').value; CFG.offLk = $('offLk').checked; saveCfg();
+}
+$('offPreset').value = CFG.offPreset || 's'; $('offLk').checked = !!CFG.offLk;
+$('offPreset').onchange = showEst; $('offLk').onchange = showEst; showEst();
+
+async function offStatus(){
+  const m = await dataGet('meta');
+  let t = m ? `Gespeichert: ${new Date(m.date).toLocaleString('de-CH')} · ICAO bis z${m.icao}, Gelände bis L${m.ter}${m.lk ? ', LK bis z' + m.lk : ''} · ${m.obs} Hindernisse, ${m.spaces} Lufträume` : 'Kein Offline-Paket gespeichert.';
+  try { const est = await navigator.storage.estimate(); t += ` · Speicher belegt ${Math.round(est.usage / 1048576)} MB von ${Math.round(est.quota / 1048576)} MB`; } catch(e){}
+  try { if (navigator.storage.persisted && await navigator.storage.persisted()) t += ' · dauerhaft'; } catch(e){}
+  $('offSt').textContent = t;
+}
+offStatus();
+
+let dl = null;
+async function runQueue(jobs, label){
+  const c = await caches.open('smm-tiles');
+  const have = new Set((await c.keys()).map(r => stripQ(r.url)));
+  let i = 0, done = 0, bytes = 0, miss = 0, err = 0;
+  const todo = jobs.filter(j => !have.has(stripQ(j.url)));
+  const skipped = jobs.length - todo.length;
+  const upd = () => { $('offBar').max = jobs.length; $('offBar').value = skipped + done;
+    $('offSt').textContent = `${label}: ${skipped + done} / ${jobs.length} · ${Math.round(bytes / 1048576)} MB neu` + (err ? ` · ${err} Fehler` : '') + (miss ? ` · ${miss} nicht vorhanden` : ''); };
+  upd();
+  async function worker(){
+    while (i < todo.length && !dl.abort){
+      const j = todo[i++];
+      for (let a = 0; a < 2; a++){
+        try {
+          const r = await fetchT(j.url, j.opt || {}, 20000);
+          if (r.status === 404 || r.status === 204){ miss++; break; }
+          if (!r.ok) throw new Error(r.status);
+          const b = await r.blob(); bytes += b.size;
+          await c.put(stripQ(j.url), new Response(b, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } }));
+          break;
+        } catch(e){ if (a === 1) err++; }
+      }
+      done++; if (done % 10 === 0) upd();
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker));
+  upd();
+  return { err, miss };
+}
+
+async function downloadObstacles(){
+  const step = 0.25, list = [], ids = new Set(), keys = [];
+  for (let x = BB[0]; x < BB[2]; x += step) for (let y = BB[1]; y < BB[3]; y += step) keys.push([x, y]);
+  let n = 0, err = 0, i = 0;
+  async function worker(){
+    while (i < keys.length && !dl.abort){
+      const [x, y] = keys[i++];
+      try {
+        const fs = await identifyAll('ch.bazl.luftfahrthindernis', `${x},${y},${(x + step).toFixed(4)},${(y + step).toFixed(4)}`, 20000);
+        for (const f of fs){ const o = parseObs(f); if (o && !ids.has(o.id)){ ids.add(o.id); list.push(o); } }
+      } catch(e){ err++; }
+      n++; $('offBar').max = keys.length; $('offBar').value = n;
+      $('offSt').textContent = `Hindernisse: ${n} / ${keys.length} Gebiete · ${list.length} Objekte` + (err ? ` · ${err} Fehler` : '');
+    }
+  }
+  await Promise.all(Array.from({ length: 3 }, worker));
+  if (!dl.abort && !err){ await dataPut('obstacles', { date: Date.now(), list }); await loadObsStore(); }
+  return { n: list.length, err };
+}
+
+async function downloadAll(){
+  if (dl) return;
+  if (!hasCache){ $('offSt').textContent = 'Dieser Browser unterstützt keinen Offline-Speicher.'; return; }
+  if (!navigator.onLine){ $('offSt').textContent = 'Keine Verbindung – Download nur online möglich.'; return; }
+  dl = { abort: false }; $('offGo').disabled = true;
+  try {
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch(e){}
+    const e = plan(), errs = [];
+    $('offSt').textContent = 'Lufträume …';
+    await loadSpaces();
+    const sp = await dataGet('spaces');
+    $('offSt').textContent = 'NOTAM & DABS …'; await loadNotams(); await loadDabs();
+    const ob = await downloadObstacles();
+    if (ob.err) errs.push(ob.err + ' Hindernis-Gebiete');
+    if (dl.abort) throw new Error('abgebrochen');
+    // Gelände
+    const lr = await fetchT(TERR + 'layer.json', {}, 15000);
+    const lj = await lr.clone().json();
+    await (await caches.open('smm-tiles')).put(stripQ(TERR + 'layer.json'), lr);
+    const tmpl = (lj.tiles && lj.tiles[0]) || '{z}/{x}/{y}.terrain?v={version}';
+    const acc = { headers: { Accept: 'application/vnd.quantized-mesh,application/octet-stream;q=0.9,*/*;q=0.01' } };
+    const tj = [];
+    for (let l = 0; l <= e.p.ter; l++) for (const [z, x, y] of geoTiles(l, lj.scheme === 'xyz'))
+      tj.push({ url: new URL(tmpl.replace('{z}', z).replace('{x}', x).replace('{y}', y).replace('{version}', lj.version || '1.0.0'), TERR).href, opt: acc });
+    const rt = await runQueue(tj, 'Gelände'); if (rt.err) errs.push(rt.err + ' Geländekacheln');
+    if (dl.abort) throw new Error('abgebrochen');
+    // ICAO-Karte (+ Landeskarte)
+    const mj = [];
+    for (let z = 6; z <= e.p.icao; z++) for (const [, x, y] of mercTiles(z))
+      mj.push({ url: `https://wmts.geo.admin.ch/1.0.0/ch.bazl.luftfahrtkarten-icao/default/current/3857/${z}/${x}/${y}.png` });
+    if (e.lk) for (let z = 6; z <= Math.min(e.p.icao, 12); z++) for (const [, x, y] of mercTiles(z))
+      mj.push({ url: `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/${z}/${x}/${y}.jpeg` });
+    const ri = await runQueue(mj, 'Karten'); if (ri.err) errs.push(ri.err + ' Kartenkacheln');
+    if (dl.abort) throw new Error('abgebrochen');
+    const meta = { date: Date.now(), icao: e.p.icao, ter: e.p.ter, lk: e.lk ? Math.min(e.p.icao, 12) : 0,
+      obs: ob.n, spaces: sp && sp.list ? sp.list.length : 0, errors: errs };
+    await dataPut('meta', meta); CFG.offMeta = meta; saveCfg();
+    await offStatus();
+    if (errs.length) $('offSt').textContent += ' · Unvollständig: ' + errs.join(', ') + ' – nochmals „Herunterladen“ ergänzt nur Fehlendes.';
+  } catch(err){
+    $('offSt').textContent = 'Download gestoppt: ' + (err.message || err) + '. Nochmals starten setzt fort.';
+  }
+  dl = null; $('offGo').disabled = false;
+}
+$('offGo').onclick = downloadAll;
+$('offStop').onclick = () => { if (dl) dl.abort = true; };
+$('offDel').onclick = async () => {
+  if (!confirm('Alle Offline-Karten, Gelände-, Luftraum- und Hindernisdaten löschen?')) return;
+  await caches.delete('smm-tiles'); await caches.delete('smm-data');
+  CFG.offMeta = null; saveCfg(); obsStore = null; offStatus();
+};
+
+// Verbindungsstatus
+function netBadge(){
+  const on = navigator.onLine;
+  $('net').textContent = on ? 'ONLINE' : 'OFFLINE' + (CFG.offMeta ? ' · Paket ' + new Date(CFG.offMeta.date).toLocaleDateString('de-CH') : ' · kein Paket');
+  $('net').classList.toggle('off', !on);
+}
+addEventListener('online', netBadge); addEventListener('offline', netBadge); netBadge();
+
+// ---------- Kamera ----------
+let cam = 'chase', smHdg = null;
+function setCam(k){
+  cam = k;
+  ['Chase','Top','Free'].forEach(n => $('cam' + n).classList.toggle('on', n.toLowerCase() === k));
+  if (k === 'free') viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
+}
+$('camChase').onclick = () => setCam('chase'); $('camTop').onclick = () => setCam('top'); $('camFree').onclick = () => setCam('free');
+$('rng').oninput = e => $('rngV').textContent = (e.target.value / 1000).toFixed(1).replace('.0', '') + ' km';
+$('pit').oninput = e => $('pitV').textContent = e.target.value + '°';
+$('toggle').onclick = () => $('panel').classList.toggle('hide');
+if (innerWidth < 700) $('panel').classList.add('hide');
+
+scene.preRender.addEventListener(() => {
+  const now = performance.now();
+  const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.25) : 0; lastFrame = now;
+  if (src === 'demo') demoStep(dt);
+  if (!own.valid || cam === 'free') return;
+  if (smHdg === null) smHdg = own.trk;
+  const d = ((own.trk - smHdg + 540) % 360) - 180; smHdg = (smHdg + d * Math.min(1, dt * 3) + 360) % 360;
+  const tgt = C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM), range = Number($('rng').value);
+  if (cam === 'chase') viewer.camera.lookAt(tgt, new C.HeadingPitchRange(C.Math.toRadians(smHdg), C.Math.toRadians(Number($('pit').value)), range));
+  else viewer.camera.lookAt(tgt, new C.HeadingPitchRange(C.Math.toRadians(smHdg), C.Math.toRadians(-89.9), range * 2));
+});
+}
+</script>
+</body>
+</html>
