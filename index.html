@@ -50,16 +50,24 @@ select{width:100%}
 #info{position:absolute;display:none;background:var(--panel);border:1px solid #4a5a6a;border-radius:10px;padding:10px 12px;font-size:14px;max-width:340px;max-height:60vh;overflow:auto;z-index:7;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #info .grp{margin-top:8px}#info .grp button{font-weight:600}
 #info .hint{color:var(--mut);font-size:11px;margin-top:6px}
-#prof{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0));height:min(40vh,340px);background:rgba(10,14,20,.94);border:1px solid #4a5a6a;border-radius:10px;display:none;flex-direction:column;z-index:6}
+#prof{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0));height:min(48vh,420px);background:rgba(10,14,20,.95);border:1px solid #4a5a6a;border-radius:10px;display:none;flex-direction:column;z-index:6}
 #prof .ph{display:flex;gap:10px;align-items:center;padding:6px 10px}#prof .ph b{color:var(--acc)}#prof .ph .st{flex:1}
-#prof canvas{flex:1;width:100%;min-height:0;display:block}
+#prof canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none;cursor:crosshair}
+#prof .lg{display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 10px 4px;font-size:11px;color:#c9d4de}
+#prof .lg i{display:inline-block;width:12px;height:10px;margin-right:4px;vertical-align:-1px;border-radius:2px}
+#prof .ph b{font-size:15px;flex:1}
 #info b{color:var(--acc)}
 #info hr{border:0;border-top:1px solid #33414e}
 .warn{color:var(--warn);font-size:11px}
 a{color:var(--acc)}
 #net{position:absolute;top:calc(14px + env(safe-area-inset-top,0));left:10px;z-index:5;background:var(--panel);border-radius:6px;padding:6px 10px;font:600 12px ui-monospace,monospace;pointer-events:none}
 #net.off{background:#c81e1e;color:#fff}
+#dcBtn{position:absolute;top:calc(48px + env(safe-area-inset-top,0));left:10px;z-index:5;font-weight:700;background:rgba(13,17,23,.9);border:1px solid #4a5a6a}
+.frq{font:700 13px ui-monospace,monospace;color:#2fd3ff}
 progress{accent-color:var(--acc);height:10px}
+#edit{display:none;position:absolute;top:calc(70px + env(safe-area-inset-top,0));left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 20px));background:rgba(10,14,20,.95);border:2px solid #ffeb3b;border-radius:10px;padding:10px 12px;z-index:8}
+#edit input[type=text]{width:auto;flex:1 1 90px}
+.btnlike{background:#1f2933;border:1px solid #33414e;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;flex:1 1 auto;justify-content:center}
 .nl{padding:6px 4px;border-bottom:1px solid #26313b;cursor:pointer;font-size:12px}
 .nl:hover{background:#18212a}.nl b{color:var(--ink)}.nl small{color:var(--mut)}
 .dabs{background:#ff1744;color:#fff;border-radius:4px;padding:1px 4px;font-size:10px;font-weight:700;margin-left:4px}
@@ -78,6 +86,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
 </div>
 <div id="alerts"></div>
 <div id="net">ONLINE</div>
+<button id="dcBtn">◐ Declutter: Alles</button>
 <button id="toggle">☰ Menü</button>
 
 <div id="panel">
@@ -86,6 +95,8 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <div class="grp">
       <button id="srcGps">GPS</button><button id="srcDemo">Demo-Flug</button><button id="srcOff" class="on">Aus</button>
     </div>
+    <div style="margin-top:6px">Eigenes Luftfahrzeug
+      <select id="ownType"><option value="light">Flugzeug (einmotorig)</option><option value="heli">Helikopter</option><option value="jet">Jet / Verkehrsflugzeug</option><option value="glider">Segelflugzeug</option></select></div>
     <div style="margin-top:6px">Zeitraffer Demo <span class="val" id="warpV">×4</span>
       <input type="range" id="warp" min="1" max="20" value="4"></div>
   </div>
@@ -98,6 +109,23 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   <div>
     <h3>Karte</h3>
     <div class="grp"><button id="bgIcao" class="on">ICAO</button><button id="bgLk">Landeskarte</button><button id="bgImg">Luftbild</button></div>
+  </div>
+  <div>
+    <h3>Darstellung / Declutter</h3>
+    <select id="dcLvl"><option value="all">Alles</option><option value="red">Reduziert</option><option value="min">Minimal</option><option value="custom">Benutzerdefiniert</option></select>
+    <div style="margin-top:6px">Lufträume nur nahe eigener Höhe
+      <select id="dcBand"><option value="0">alle Höhen</option><option value="1500">±1500 ft</option><option value="3000">±3000 ft</option><option value="5000">±5000 ft</option></select></div>
+    <div style="margin-top:6px">Luftraum-Labels
+      <select id="dcAsp"><option value="50000">bis 50 km</option><option value="20000">bis 20 km</option><option value="8000">bis 8 km</option><option value="0">keine</option></select></div>
+    <div style="margin-top:6px">Flugplatz-Labels
+      <select id="dcAd"><option value="60000">bis 60 km</option><option value="25000">bis 25 km</option><option value="12000">bis 12 km</option><option value="0">keine</option></select></div>
+    <div style="margin-top:6px">Verkehr
+      <select id="dcTrf"><option value="all">alle</option><option value="near">30 NM / ±6000 ft</option><option value="close">10 NM / ±3000 ft</option></select></div>
+    <div style="margin-top:6px">Hindernisse mindestens
+      <select id="dcObs"><option value="0">wie Laderegler</option><option value="60">60 m</option><option value="100">100 m</option></select></div>
+    <label class="chk"><input type="checkbox" id="dcInact">Inaktive LS-R/LS-D ausblenden</label>
+    <label class="chk"><input type="checkbox" id="dcFreq">Frequenzen in Labels</label>
+    <div class="st">Konflikt-Verkehr, aktive Zonen und Warnungen bleiben immer sichtbar.</div>
   </div>
   <div>
     <h3>Lufträume</h3>
@@ -142,6 +170,23 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <div class="st" id="trfSt">–</div>
   </div>
   <div>
+    <h3>Track-Aufzeichnung</h3>
+    <button id="recBtn" style="width:100%">● Aufzeichnen</button>
+    <label class="chk"><input type="checkbox" id="recAuto">Automatisch starten ab 40 kt (GPS)</label>
+    <div class="st" id="recSt">Keine Aufzeichnung aktiv.</div>
+    <div id="trkList" style="max-height:240px;overflow:auto;margin-top:4px"></div>
+  </div>
+  <div>
+    <h3>VFR-Verfahren (Volten, An-/Abflüge)</h3>
+    <label class="chk"><input type="checkbox" id="procOn" checked>Anzeigen</label>
+    <div class="grp"><button id="procDraw">Zeichnen</button><label class="btnlike">Importieren<input type="file" id="procImp" accept=".geojson,.json,.kml,.gpx" multiple hidden></label><button id="procExp">Exportieren</button></div>
+    <label class="chk"><input type="checkbox" id="procOfm" checked>open flightmaps (Volten, An-/Abflüge, Meldepunkte)</label>
+    <div class="grp"><select id="ofmUse" style="flex:2 1 60%"><option value="">alle Kategorien</option></select><button id="ofmGo" style="flex:1 1 30%">Aktualisieren</button></div>
+    <div class="st" id="ofmSt">–</div>
+    <div class="st" id="procSt">–</div>
+    <div class="warn">open flightmaps ist eine Community-Datenbank: indikativ, nicht als primäre Navigationsquelle. Massgebend ist die VAC im VFR-Manual. Fehler bitte an open flightmaps melden.</div>
+  </div>
+  <div>
     <h3>NOTAM &amp; DABS</h3>
     <input type="text" id="ntmLoc" placeholder="Orte, z. B. LSAS,LSZB,LSGG" autocomplete="off">
     <div class="grp" style="margin-top:6px">
@@ -169,11 +214,23 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <button id="offDel" style="width:100%;margin-top:6px">Offline-Daten löschen</button>
   </div>
   <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
-  <div class="st">Daten: © swisstopo, BAZL · Lufträume © SHV-FSVL / openAIP · ADS-B © adsb.lol (ODbL) / adsb.fi / airplanes.live</div>
+  <div class="st">Daten: © swisstopo, BAZL · Lufträume © SHV-FSVL / openAIP · ADS-B © adsb.lol (ODbL) / adsb.fi / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
 </div>
 
+<div id="edit"><b>Verfahren zeichnen</b> – Punkte auf der Karte in Flugrichtung antippen
+  <div class="grp" style="margin-top:6px">
+    <select id="edTyp"><option>Platzvolte</option><option>Anflug</option><option>Abflug</option><option>Route</option><option>Meldepunkt</option></select>
+    <input type="text" id="edIcao" placeholder="ICAO" style="width:80px">
+    <input type="text" id="edName" placeholder="Name / Piste" style="width:140px">
+    <input type="text" id="edAlt" placeholder="Höhe ft AMSL" inputmode="numeric" style="width:120px">
+    <label class="chk"><input type="checkbox" id="edClose">geschlossen</label>
+  </div>
+  <div class="grp" style="margin-top:6px"><span id="edN" class="st" style="align-self:center">0 Punkte</span><button id="edUndo">↶ Zurück</button><button id="edSave">Speichern</button><button id="edCancel">Abbrechen</button></div>
+</div>
 <div id="info"></div>
-<div id="prof"><div class="ph"><b id="profT">Vertikalprofil</b><span class="st" id="profS"></span><button id="profX">✕ Schliessen</button></div><canvas id="profC"></canvas></div>
+<div id="prof"><div class="ph"><b id="profT">Vertikalprofil</b><button id="profX">✕ Schliessen</button></div>
+<div class="lg"><span><i style="background:#c8a26a"></i>Gelände</span><span><i style="background:#14b8e6"></i>Luftraum (Farbe = Klasse/Typ)</span><span><i style="border:2px dashed #ccc;background:none"></i>Untergrenze / inaktiv</span><span><i style="background:#ff2a2a"></i>Hindernis</span><span><i style="background:#2fd3ff;border-radius:50%"></i>Verkehr ±1.5 NM</span><span><i style="background:#ff4fd8"></i>Du / Flugweg</span><span><i style="background:#00e5ff"></i>Profillinie auf Karte</span></div>
+<div class="st" id="profS" style="padding:0 10px"></div><canvas id="profC"></canvas></div>
 <div id="asp"><h4>Lufträume</h4><div class="row">Position wählen (GPS oder Demo-Flug), um Luftraum-Info zu sehen.</div></div>
 
 <script>window.CESIUM_BASE_URL='./cesium/';</script>
@@ -199,9 +256,15 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // ---------- Einstellungen ----------
 const own = { lon: null, lat: null, altM: null, trk: 0, gs: 0, vs: 0, valid: false, gndM: undefined };
-let CFG = {}, dabs = null;
+let CFG = {}, dabs = null, DC = {};
 try { CFG = JSON.parse(localStorage.getItem('smm.v2') || '{}'); } catch(e) {}
 const saveCfg = () => { try { localStorage.setItem('smm.v2', JSON.stringify(CFG)); } catch(e) {} };
+const DCP = {
+  all: { n: 'Alles',     band: 0,    inact: false, asp: 50000, ad: 60000, trf: 'all',   obs: 0,   freq: true },
+  red: { n: 'Reduziert', band: 3000, inact: true,  asp: 20000, ad: 25000, trf: 'near',  obs: 60,  freq: true },
+  min: { n: 'Minimal',   band: 1500, inact: true,  asp: 8000,  ad: 12000, trf: 'close', obs: 100, freq: false }
+};
+DC = Object.assign({}, DCP.all, CFG.dc || {});
 
 // ---------- Viewer ----------
 const viewer = new C.Viewer('map', {
@@ -487,28 +550,44 @@ function buildSpace(s){
     const pre = act ? '▲ AKTIV' + (s.dabsAct ? ' (DABS)' : '') + ' · ' : ina ? 'inaktiv · ' : s.state === 'unknown' ? '? Status offen (DABS fehlt) · ' : '';
     const head = pre + (s.cls ? s.cls + ' · ' : '') + (s.name || s.kind) + (s.hx ? ' (HX)' : '') + (s.timeTxt ? '\n' + s.timeTxt : '');
     const lab = viewer.entities.add({ position: C.Cartesian3.fromDegrees(cx, cy, lh), label: {
-      text: head + '\n' + s.loTxt + ' – ' + s.upTxt, font: ina ? '500 12px sans-serif' : '700 14px sans-serif',
+      text: lblText(s, head), font: ina ? '500 12px sans-serif' : '700 14px sans-serif',
       fillColor: ina ? C.Color.fromCssColorString('#b8c2cc') : C.Color.WHITE,
       outlineColor: C.Color.BLACK, outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true,
       backgroundColor: ina ? C.Color.BLACK.withAlpha(0.35) : col.withAlpha(act ? 0.92 : 0.75), horizontalOrigin: C.HorizontalOrigin.CENTER,
       distanceDisplayCondition: new C.DistanceDisplayCondition(0, ina ? 18000 : 50000), scaleByDistance: new C.NearFarScalar(2000, 1, 50000, 0.65),
       disableDepthTestDistance: 3000 } });
-    lab._space = s; lab._isLabel = true; s.ent.push(lab);
+    lab._space = s; lab._isLabel = true; lab._head = head; s.ent.push(lab);
     s.cx = cx; s.cy = cy;
+  }
+}
+const freqTxt = s => s.freq ? ((s.cs ? s.cs + ' ' : '') + s.freq).trim() : '';
+function lblText(s, head){ return head + '\n' + s.loTxt + ' – ' + s.upTxt + (DC.freq && s.freq ? '\n' + freqTxt(s) : ''); }
+let ddcAsp = null;
+function bandOK(s){
+  if (!DC.band || !own.valid || s.state === 'active' || s.cat === 'NTM') return true;
+  const o = (own.altM - GEOID) / FT, g = own.gndM !== undefined ? (own.gndM - GEOID) / FT : 0;
+  return limFt(s.up, g, true) >= o - DC.band && limFt(s.lo, g, false) <= o + DC.band;
+}
+function refreshVis(){
+  if (!ddcAsp || ddcAsp.far !== DC.asp) ddcAsp = Object.assign(new C.DistanceDisplayCondition(0, DC.asp || 1), { far: DC.asp });
+  for (const s of spaces){
+    const vis = CATS[s.cat].on && limFt(s.lo, 0, false) <= capFt && !(DC.inact && s.state === 'inactive') && bandOK(s);
+    const al = alphaOf(s);
+    for (const e of s.ent){
+      e.show = vis && (!e._isLabel || (showLabels && DC.asp > 0));
+      if (e.polygon && s._al !== al) e.polygon.material = C.Color.fromCssColorString(CATS[s.cat].col).withAlpha(al);
+      if (e._isLabel){
+        if (s.state !== 'inactive' && e._ddc !== ddcAsp){ e.label.distanceDisplayCondition = ddcAsp; e._ddc = ddcAsp; }
+        const t = lblText(s, e._head); if (e._txt !== t){ e.label.text = t; e._txt = t; }
+      }
+    }
+    s._al = al;
   }
 }
 function refreshSpaces(){
   const counts = {};
-  for (const s of spaces){
-    counts[s.cat] = (counts[s.cat] || 0) + 1;
-    const loFt = limFt(s.lo, 0, false);
-    const vis = CATS[s.cat].on && loFt <= capFt;
-    const col = C.Color.fromCssColorString(CATS[s.cat].col).withAlpha(alphaOf(s));
-    for (const e of s.ent){
-      e.show = vis && (!e._isLabel || showLabels);
-      if (e.polygon) e.polygon.material = col;
-    }
-  }
+  for (const s of spaces) counts[s.cat] = (counts[s.cat] || 0) + 1;
+  refreshVis();
   $('cats').innerHTML = Object.keys(CATS).filter(k => counts[k]).map(k =>
     `<label class="chk"><input type="checkbox" data-k="${k}" ${CATS[k].on ? 'checked' : ''}><i style="background:${CATS[k].col}"></i>${esc(CATS[k].n)}<em>${counts[k]}</em></label>`).join('');
 }
@@ -553,6 +632,7 @@ async function loadSpaces(){
   refreshSpaces();
   sampleAglSpaces();
   if (typeof renderNotams === 'function') renderNotams();
+  if (ads.length) assignAdFreqs();
   $('aspSt').textContent = note + `${spaces.length} Lufträume (${used.toUpperCase()})` +
     (used === 'bazl' ? ' – ohne Klassen und ohne LS-R/LS-D' : '') + '. Antippen für Details.';
 }
@@ -581,7 +661,7 @@ let obsMin = CFG.obsMin ?? 25, obsR = CFG.obsR ?? 10, obsOn = CFG.obsOn ?? true,
 const OCOL = C.Color.fromCssColorString('#ff2a2a'), OCOL2 = C.Color.fromCssColorString('#ffd400'), NCOL = C.Color.fromCssColorString('#ff7a00');
 
 function addObsGraphics(o){
-  if (o.h < obsMin && !o.ntm) return;
+  if (o.h < Math.max(obsMin, DC.obs || 0) && !o.ntm) return;
   const col = o.ntm ? NCOL : o.h >= 100 ? OCOL2 : OCOL;
   const mat = C.Material.fromType('Color', { color: col });
   for (const part of o.geom){
@@ -687,6 +767,36 @@ $('obsMin').onchange = () => { CFG.obsMin = obsMin; saveCfg(); redrawObs(); };
 $('obsR').value = obsR; $('obsRV').textContent = obsR + ' km';
 $('obsR').oninput = e => { obsR = Number(e.target.value); $('obsRV').textContent = obsR + ' km'; CFG.obsR = obsR; saveCfg(); };
 
+// ---------- 3D-Modelle & Lage ----------
+const MODELS = { light: 'models/light.glb', jet: 'models/jet.glb', heli: 'models/heli.glb', glider: 'models/glider.glb' };
+const HELI = /^(EC\d\d|H1[2-7]\d|H160|AS\d\d|SA\d\d|A1[0-6]9|AW\d\d\d?|B06|B06T|B04|B47G|B407|B412|B429|B430|R22|R44|R66|S76|S92|BK17|MI\d|NH90|EH10|EXPL|ALO2|ALO3|LAMA|H500|MD52|MD60|K126|K226|G2CA|CABR|HUCO|PUMA|ALH|UH1|H47|H64)$/;
+const GLID = /^(GLID|DG\d+|ASK\d+|ASW\d+|ASG\d+|LS\d|DISC|DUO|ARCP|VENT|JS\d|NIMB|SZD\d+|L13|LAK\d+|PIK\d+|G102|G103|G109|SF25|SF27)$/;
+const JETCAT = new Set(['A3', 'A4', 'A5', 'A6']);
+function acKind(d){
+  const t = String(d.t || '').toUpperCase(), c = String(d.category || '').toUpperCase();
+  if (c === 'A7' || HELI.test(t)) return 'heli';
+  if (c === 'B1' || GLID.test(t)) return 'glider';
+  if (JETCAT.has(c) || /^(A3\d\d|A2\d|A19N|A20N|A21N|BCS\d|B7\d\d|B3\d|B38M|B39M|E1\d\d|E2\d\d|E75|E90|E95|CRJ\d|DH8\w|AT\d\d|C25\w|C5\d\w|C68\w|C700|GLF\d|GL\w\w|F2TH|FA\d\w|PC24|CL\d\d|LJ\d\d|PRM1|E35L|E50P|E55P|HDJT|SF50)/.test(t)) return 'jet';
+  return 'light';
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Cesium: Heading 0 = Modellnase nach Osten -> Heading = Kurs − 90°; Pitch + = Nase hoch; Roll + = Querlage rechts
+function orient(pos, trkDeg, pitchDeg, rollDeg){
+  return C.Transforms.headingPitchRollQuaternion(pos, new C.HeadingPitchRoll(C.Math.toRadians(trkDeg - 90), C.Math.toRadians(pitchDeg), C.Math.toRadians(rollDeg)));
+}
+function attitude(kind, gsKt, vsFpm, turnDegS, rollGiven){
+  const v = Math.max(gsKt, 1) / 1.94384;
+  let pitch = kind === 'heli' ? (gsKt > 30 ? -4 : 0) : clamp(C.Math.toDegrees(Math.atan2(vsFpm * FT / 60, v)), -20, 20);
+  let roll = typeof rollGiven === 'number' ? rollGiven : (turnDegS ? C.Math.toDegrees(Math.atan(v * C.Math.toRadians(turnDegS) / 9.81)) : 0);
+  return [pitch, clamp(roll, -45, 45)];
+}
+function modelGfx(kind, colorFn, minPx){
+  return { uri: MODELS[kind], minimumPixelSize: minPx, maximumScale: 4000, scale: 1,
+    color: new C.CallbackProperty(colorFn, false), colorBlendMode: C.ColorBlendMode.MIX, colorBlendAmount: 0.55,
+    silhouetteColor: C.Color.BLACK.withAlpha(0.85), silhouetteSize: 1.5,
+    distanceDisplayCondition: new C.DistanceDisplayCondition(0, 120000) };
+}
+
 // ---------- ADS-B-Verkehr ----------
 const traffic = new Map();      // hex -> {d, t, ent}
 const planeSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 3 L27 18 L44 27 L44 31 L27 26 L26 38 L32 42 L32 45 L24 43 L16 45 L16 42 L22 38 L21 26 L4 31 L4 27 L21 18 Z" fill="#fff" stroke="#000" stroke-width="2"/></svg>');
@@ -743,9 +853,16 @@ async function pollTraffic(){
       let a = traffic.get(hex);
       if (!a){
         a = { d, t: now };
+        a.kind = acKind(d);
+        const tpos = () => { const p = trfPos(a); return C.Cartesian3.fromDegrees(p[0], p[1], p[2]); };
         a.ent = viewer.entities.add({
-          position: new C.CallbackProperty(() => { const p = trfPos(a); return C.Cartesian3.fromDegrees(p[0], p[1], p[2]); }, false),
-          billboard: { image: planeSvg, width: 40, height: 40, alignedAxis: C.Cartesian3.UNIT_Z,
+          position: new C.CallbackProperty(tpos, false),
+          orientation: new C.CallbackProperty(() => { const d = a.d;
+            const [pi, ro] = attitude(a.kind, d.gs || 0, d.baro_rate ?? d.geom_rate ?? 0, d.track_rate, d.roll);
+            return orient(tpos(), d.track ?? d.true_heading ?? 0, pi, ro); }, false),
+          model: modelGfx(a.kind, () => a.col || C.Color.CYAN, 40),
+          billboard: { image: planeSvg, width: 34, height: 34, alignedAxis: C.Cartesian3.UNIT_Z,
+            distanceDisplayCondition: new C.DistanceDisplayCondition(120000, 1e7),
             rotation: new C.CallbackProperty(() => -C.Math.toRadians(a.d.track || 0), false),
             color: new C.CallbackProperty(() => a.col || C.Color.CYAN, false), disableDepthTestDistance: Number.POSITIVE_INFINITY },
           label: { text: new C.CallbackProperty(() => a.txt || '', false), font: '700 14px ui-monospace,monospace', showBackground: true,
@@ -755,6 +872,12 @@ async function pollTraffic(){
             distanceDisplayCondition: new C.DistanceDisplayCondition(0, 150000) }
         });
         a.ent._trf = a;
+        // Lotlinie zum Boden (Höhenbezug)
+        a.drop = viewer.entities.add({ polyline: { width: 1.5, arcType: C.ArcType.NONE,
+          material: new C.ColorMaterialProperty(new C.CallbackProperty(() => (a.col || C.Color.CYAN).withAlpha(0.55), false)),
+          distanceDisplayCondition: new C.DistanceDisplayCondition(0, 40000),
+          positions: new C.CallbackProperty(() => { const p = trfPos(a), gh = globe.getHeight(C.Cartographic.fromDegrees(p[0], p[1]));
+            return gh === undefined ? [] : [C.Cartesian3.fromDegrees(p[0], p[1], p[2]), C.Cartesian3.fromDegrees(p[0], p[1], gh)]; }, false) } });
         // Geschwindigkeitsvektor (60 s voraus)
         a.vec = viewer.entities.add({ polyline: { width: 3, arcType: C.ArcType.NONE,
           material: new C.ColorMaterialProperty(new C.CallbackProperty(() => (a.col || C.Color.CYAN).withAlpha(0.9), false)),
@@ -769,6 +892,7 @@ async function pollTraffic(){
         traffic.set(hex, a);
       }
       a.d = d; a.t = now; a.alt = trfAltFt(d);
+      const k = acKind(d); if (k !== a.kind){ a.kind = k; a.ent.model.uri = MODELS[k]; }
     }
     for (const [hex, a] of traffic) if (!seen.has(hex) && now - a.t > 60000){ removeTrf(a); traffic.delete(hex); }
     styleTraffic();
@@ -778,7 +902,7 @@ async function pollTraffic(){
   }
   trfBusy = false;
 }
-function removeTrf(a){ for (const e of [a.ent, a.vec, a.cpaEnt]) if (e) viewer.entities.remove(e); }
+function removeTrf(a){ for (const e of [a.ent, a.vec, a.cpaEnt, a.drop]) if (e) viewer.entities.remove(e); }
 // Engste Annäherung (CPA) bei gleichbleibendem Kurs, Speed und Vertikalrate
 function cpaOf(a, look){
   const p = trfPos(a), d = a.d, kx = 111320 * Math.cos(C.Math.toRadians(own.lat));
@@ -817,6 +941,15 @@ function styleTraffic(){
     }
     const alt = a.alt === null ? '' : a.alt >= 10000 ? 'FL' + pad3(a.alt / 100) : Math.round(a.alt / 100) * 100 + 'ft';
     a.txt = cs + (d.t ? ' ' + d.t : '') + '\n' + (rel || alt);
+    // Declutter
+    let pass = true, lbl = true;
+    if (ownFt !== null && a.alt !== null && a.dist !== undefined && DC.trf !== 'all'){
+      const [r, b] = DC.trf === 'near' ? [30 * NM, 6000] : [10 * NM, 3000];
+      pass = a.threat > 0 || (a.dist < r && Math.abs(a.da) < b);
+      lbl = a.threat > 0 || a.dist < (DC.trf === 'near' ? 10 : 5) * NM;
+    }
+    if (a.ent){ a.ent.show = pass; a.ent.label.show = lbl; }
+    if (a.vec) a.vec.show = pass; if (a.drop) a.drop.show = pass;
     a.col = col;
   }
 }
@@ -839,10 +972,16 @@ setTrf(trfOn);
 const trail = [];
 const arrowSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M32 4 L38 26 L60 36 L60 41 L38 36 L36 52 L44 58 L44 61 L32 58 L20 61 L20 58 L28 52 L26 36 L4 41 L4 36 L26 26 Z" fill="#ff4fd8" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>');
 const ownPos = () => own.valid ? C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM) : undefined;
+let ownKind = CFG.ownType || 'light';
 const ownEnt = viewer.entities.add({ show: false, position: new C.CallbackProperty(ownPos, false),
-  billboard: { image: arrowSvg, width: 54, height: 54, alignedAxis: C.Cartesian3.UNIT_Z,
+  orientation: new C.CallbackProperty(() => { if (!own.valid) return undefined;
+    const [pi, ro] = attitude(ownKind, own.gs, own.vs, own.turn || 0);
+    return orient(ownPos(), own.trk, pi, ro); }, false),
+  model: modelGfx(ownKind, () => C.Color.fromCssColorString('#ff4fd8'), 56),
+  billboard: { image: arrowSvg, width: 48, height: 48, alignedAxis: C.Cartesian3.UNIT_Z,
+    distanceDisplayCondition: new C.DistanceDisplayCondition(120000, 1e7),
     rotation: new C.CallbackProperty(() => -C.Math.toRadians(own.trk), false), disableDepthTestDistance: Number.POSITIVE_INFINITY } });
-const dropLine = viewer.entities.add({ show: false, polyline: { width: 1.5, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.7),
+const dropLine = viewer.entities.add({ show: false, polyline: { width: 2.5, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.7),
   positions: new C.CallbackProperty(() => own.valid ? [ownPos(), C.Cartesian3.fromDegrees(own.lon, own.lat, own.gndM ?? 0)] : [], false) } });
 const trailEnt = viewer.entities.add({ show: false, polyline: { width: 3, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.8),
   positions: new C.CallbackProperty(() => trail, false) } });
@@ -857,6 +996,10 @@ function updateOwn(lon, lat, altM, trk, gsKt){
   const now = performance.now();
   if (lastAlt){ const dt = (now - lastAlt.t) / 60000; if (dt > 0.005){ const v = (altM - lastAlt.a) / FT / dt; own.vs = own.vs * 0.7 + v * 0.3; lastAlt = { a: altM, t: now }; } }
   else lastAlt = { a: altM, t: now };
+  if (own.valid && own.tT){ const dt = (now - own.tT) / 1000;
+    if (dt > 0.05){ const dTrk = ((trk - own.trk + 540) % 360) - 180; own.turn = (own.turn || 0) * 0.8 + clamp(dTrk / dt, -6, 6) * 0.2; } }
+  own.tT = now;
+  setTimeout(recTick, 0);
   Object.assign(own, { lon, lat, altM, trk: (trk + 360) % 360, gs: gsKt, valid: true });
   ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = true;
   const p = C.Cartesian3.fromDegrees(lon, lat, altM), lp = trail[trail.length - 1];
@@ -926,7 +1069,7 @@ function situation(){
       const a = altFt + own.vs * t / 60;
       if (a >= lo && a <= up && inSpace(s, x, y)){
         const red = s.cat === 'NTM' || s.state === 'active' || s.cat === 'R' || s.cat === 'P' || s.cat === 'DNG' || s.cat === 'TRA' || s.cat === 'C' || s.cat === 'D' || s.cat === 'CTR' || s.cat === 'TMA' || s.cat === 'CTA';
-        alerts.push({ lvl: red ? 'r' : 'a', t: `${s.cls || CATS[s.cat].n.split(' ')[0]} · ${s.name} in ${fmtT(t)}`, s: `${s.loTxt} – ${s.upTxt}`, p: red ? 1 : 2, tt: t });
+        alerts.push({ lvl: red ? 'r' : 'a', t: `${s.cls || CATS[s.cat].n.split(' ')[0]} · ${s.name} in ${fmtT(t)}`, s: `${s.loTxt} – ${s.upTxt}${s.freq ? ' · ' + freqTxt(s) : ''}`, p: red ? 1 : 2, tt: t, sp: s });
         break;
       }
     }
@@ -971,11 +1114,17 @@ function situation(){
   let h = '<h4>Im Luftraum</h4>' + (inside.length ? inside.map(s => row(s)).join('') : '<div class="row">Kein erfasster Luftraum (Klasse E/G gemäss Karte)</div>');
   if (above[0]) h += '<h4 style="margin-top:6px">Darüber</h4>' + row(above[0].s, ` · +${Math.round(above[0].d)} ft`);
   if (below[0]) h += '<h4 style="margin-top:6px">Darunter</h4>' + row(below[0].s);
-  const f = inside.find(s => s.freq);
-  if (f) h += `<div class="row" style="margin-top:4px;color:var(--acc)">${esc(f.cs || '')} ${esc(f.freq)}</div>`;
+  const fl = [], seenF = new Set();
+  const addF = (n, f, w) => { if (!f || seenF.has(f)) return; seenF.add(f); fl.push(`<div class="row"><span class="frq">${esc(f)}</span><span>${esc(n)}</span><span class="lim">${esc(w)}</span></div>`); };
+  for (const s of inside) if (s.freq) addF(s.cs || s.name, s.freq, s.name + ' · aktuell');
+  for (const a of alerts) if (a.sp && a.sp.freq) addF(a.sp.cs || a.sp.name, a.sp.freq, a.sp.name + ' · voraus');
+  const na = nearestAd(own.lon, own.lat);
+  if (na && na.d < 15 * NM) for (const f of (na.a.freqs || []).slice(0, 2)) addF(f.n, f.f, `${na.a.icao || na.a.name} · ${(na.d / NM).toFixed(1)} NM`);
+  if (fl.length) h += '<h4 style="margin-top:6px">Frequenzen</h4>' + fl.slice(0, 5).join('');
   $('asp').innerHTML = h;
 }
 setInterval(situation, 1000);
+setInterval(() => { if (DC.band && own.valid) refreshVis(); }, 4000);
 $('look').oninput = e => $('lookV').textContent = e.target.value + ' s';
 
 // ---------- Antippen: Info ----------
@@ -985,6 +1134,10 @@ function hideInfo(){ info.style.display = 'none'; }
 info.addEventListener('click', e => {
   const b = e.target.closest('button[data-prof]');
   if (b) openProfile(b.dataset.prof);
+  const be = e.target.closest('button[data-edit]');
+  if (be){ const ad = ads.find(a => a.icao === be.dataset.edit); startEdit({ icao: be.dataset.edit, typ: 'Platzvolte', alt: ad ? Math.round(ad.elevM / FT / 100) * 100 + 1000 : '' }); }
+  if (e.target.closest('button[data-pdel]') && info._proc && confirm('Dieses eigene Verfahren löschen?')){
+    const i = procLocal.indexOf(info._proc); if (i >= 0){ procLocal.splice(i, 1); saveLocal(); renderProcs(); } }
   hideInfo();
 });
 function groundAt(pos){
@@ -998,6 +1151,7 @@ function groundAt(pos){
 }
 new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(ev => {
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if (edit){ const g0 = groundAt(ev.position); if (g0){ edit.pts.push([+g0.lon.toFixed(6), +g0.lat.toFixed(6)]); edRedraw(); } return; }
   if (info.style.display === 'block'){ hideInfo(); return; }     // zweites Antippen schliesst
   const picks = scene.drillPick(ev.position, 10);
   const seen = new Set(), html = [];
@@ -1031,6 +1185,23 @@ new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(ev => {
         (s.hx ? '<br>HX – Aktivität via DABS/NOTAM prüfen' : '') + (s.dabs && !s.dabsAct ? '<br>DABS-relevant (im geladenen DABS nicht gefunden – selbst prüfen)' : '') +
         (s.inactive ? '<br><i>Lokale Vereinbarung – kleinerer Perimeter gilt</i>' : '') +
         (s.freq ? `<br>${esc(s.cs || '')} ${esc(s.freq)}` : '') + (s.info ? `<br><small>${esc(s.info)}</small>` : '') + `<br><small>Quelle: ${esc(s.src)}</small></div>`);
+    } else if (id._ad){
+      const a = id._ad; seen.add(a);
+      const pr = [...procFile, ...procLocal].filter(f => (f.properties || {}).icao === a.icao);
+      html.push(`<div><b>${esc(a.icao)} ${esc(a.name)}</b><br>Elevation ${esc(Math.round(a.elevM / FT))} ft (${esc(Math.round(a.elevM))} m)` +
+        (a.freqs && a.freqs.length ? '<br>' + a.freqs.slice(0, 4).map(f => `<span class="frq">${esc(f.f)}</span> ${esc(f.n)}${f.via ? ' <small>(' + esc(f.via) + ')</small>' : ''}`).join('<br>') : '<br><small>Keine Frequenz in den Daten</small>') +
+        `<br><small>${pr.length ? esc(pr.length) + ' VFR-Verfahren hinterlegt' : 'Keine VFR-Verfahren hinterlegt'}</small>` +
+        `<div class="grp"><button data-edit="${esc(a.icao)}">Volte/Verfahren zeichnen</button></div></div>`);
+    } else if (id._proc){
+      const f = id._proc, p = f.properties || {}; seen.add(f);
+      const loc = procLocal.includes(f), alt = procAltFt(f);
+      html.push(`<div><b>${esc(p.typ || 'Verfahren')}${p.icao ? ' ' + esc(p.icao) : ''}</b> ${esc(p.name || '')}<br>` +
+        `${alt != null ? 'Höhe ' + esc(Math.round(alt)) + ' ft AMSL' + (p.alt == null ? ' (Annahme: Platzhöhe + 1000 ft)' : '') : 'ohne Höhenangabe'}` +
+        (p.usage ? `<br>Kategorie: ${esc(p.usage)}` : '') + (p.approx ? '<br><i>Verlauf nur schematisch (Skelett)</i>' : '') +
+        (p.mand !== undefined ? `<br>${p.mand ? 'Pflichtmeldepunkt' : 'Meldepunkt auf Anfrage'}` : '') +
+        `<br><small>Quelle: ${esc(p.quelle || f._src || '–')}</small>` +
+        (loc ? `<div class="grp"><button data-pdel="1">Löschen</button></div>` : '') + '</div>');
+      info._proc = f;
     } else if (id._trf){
       const a = id._trf, d = a.d; seen.add(a);
       html.push(`<div><b>${esc((d.flight || '').trim() || d.hex)}</b> ${esc(d.r || '')} ${esc(d.t || '')}<br>` +
@@ -1050,127 +1221,596 @@ new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(ev => {
   info.style.top = Math.max(8, Math.min(ev.position.y + 12, innerHeight - 220)) + 'px';
 }, C.ScreenSpaceEventType.LEFT_CLICK);
 
+// ---------- Flugplätze, VFR-Verfahren, Track-Aufzeichnung ----------
+const dlFile = (name, text, mime) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); };
+const svgUri = s => 'data:image/svg+xml;base64,' + btoa(s);
+const AD_ICON = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="13" fill="#1f5fd1" stroke="#fff" stroke-width="3"/><rect x="18" y="6" width="4" height="28" fill="#fff" transform="rotate(30 20 20)"/></svg>');
+const ARROW = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path d="M16 2 L28 28 L16 21 L4 28 Z" fill="#fff" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>');
+const RP_ICON2 = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><path d="M15 3 L28 26 L2 26 Z" fill="#fff" stroke="#111" stroke-width="3" stroke-linejoin="round"/></svg>');
+const RP_ICON = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><path d="M15 3 L28 26 L2 26 Z" fill="#111" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>');
+
+// Flugplätze + Heliports (BAZL)
+let ads = [];
+const adEnts = [];
+async function loadAds(){
+  let list = null;
+  try {
+    const fs = await identifyAll('ch.bazl.flugplaetze-heliports', '5.8,45.7,10.6,47.9', 2000);
+    list = fs.map(f => { const p = f.properties || f.attributes || {}, c = f.geometry && f.geometry.coordinates;
+      return c ? { icao: p.icao || '', name: p.name || '', elevM: Number(p.elevation) || 0, lon: c[0], lat: c[1], loc: p.location || '' } : null; }).filter(Boolean);
+    await dataPut('ads', list);
+  } catch(e){ list = await dataGet('ads'); }
+  if (!list) return;
+  ads = list;
+  for (const e of adEnts) viewer.entities.remove(e); adEnts.length = 0;
+  for (const a of ads){
+    const e = viewer.entities.add({ position: C.Cartesian3.fromDegrees(a.lon, a.lat, a.elevM + GEOID + 5),
+      billboard: { image: AD_ICON, width: 26, height: 26, disableDepthTestDistance: 2000,
+        distanceDisplayCondition: new C.DistanceDisplayCondition(0, 150000) },
+      label: { text: adLbl(a), font: '700 13px sans-serif', fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK,
+        outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, -24), disableDepthTestDistance: 2000,
+        distanceDisplayCondition: new C.DistanceDisplayCondition(0, DC.ad || 1), show: DC.ad > 0 } });
+    e._ad = a; adEnts.push(e);
+  }
+  assignAdFreqs();
+}
+function adLbl(a){ const f = (a.freqs || [])[0]; return (a.icao ? a.icao + ' ' : '') + a.name + (DC.freq && f ? '\n' + f.n + ' ' + f.f : ''); }
+// Platzfrequenzen: openAIP (falls Key) sonst aus Luftraumdaten (CTR/Platzzone/RMZ/FIZ mit Rufname)
+let oaFreq = null;
+async function loadOaFreqs(){
+  if (!CFG.oaKey) return;
+  try {
+    const m = {};
+    for (let page = 1; page <= 10; page++){
+      const r = await fetchT(`https://api.core.openaip.net/api/airports?country=CH&limit=1000&page=${page}`, { headers: { 'x-openaip-api-key': CFG.oaKey } }, 20000);
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      for (const ap of j.items || []) if (ap.icaoCode && ap.frequencies && ap.frequencies.length)
+        m[ap.icaoCode] = ap.frequencies.slice().sort((x, y) => (y.primary ? 1 : 0) - (x.primary ? 1 : 0)).map(f => ({ n: f.name || '', f: String(f.value || '') }));
+      if (!j.totalPages || page >= j.totalPages) break;
+    }
+    oaFreq = m; await dataPut('oafreq', m);
+  } catch(e){ oaFreq = await dataGet('oafreq'); }
+  assignAdFreqs();
+}
+const KPRIO = { VLK: 0, CTR: 1, RMZ: 2, TMZ: 2, FIZ: 3 };
+function assignAdFreqs(){
+  for (const a of ads){
+    let fr = ofm && ofm.freqs && a.icao && ofm.freqs[a.icao] ? ofm.freqs[a.icao].map(f => ({ n: f.n + (f.t && !f.n.toUpperCase().includes(f.t) ? ' ' + f.t : ''), f: f.f, via: 'open flightmaps' }))
+      : oaFreq && a.icao && oaFreq[a.icao] ? oaFreq[a.icao] : null;
+    if (!fr){
+      const c = spaces.filter(s => s.freq && KPRIO[s.kind] !== undefined && inSpace(s, a.lon, a.lat)).sort((x, y) => KPRIO[x.kind] - KPRIO[y.kind]);
+      fr = c.length ? [{ n: c[0].cs || c[0].name, f: c[0].freq, via: c[0].name }] : [];
+    }
+    a.freqs = fr;
+  }
+  for (const e of adEnts){ e.label.text = adLbl(e._ad); }
+}
+const nearestAd = (lon, lat) => { let b = null; for (const a of ads){ const [d] = distBrg(lon, lat, a.lon, a.lat); if (!b || d < b.d) b = { a, d }; } return b; };
+loadAds().then(loadOaFreqs);
+
+// VFR-Verfahren
+const PTYP = { Platzvolte: '#ffffff', Anflug: '#3ddc84', Abflug: '#4da3ff', Route: '#ffd400', Meldepunkt: '#ffffff' };
+let procFile = [], procLocal = [], procOfm = [], ofm = null;
+try { procLocal = JSON.parse(localStorage.getItem('smm.procs') || '[]'); } catch(e){}
+const saveLocal = () => { try { localStorage.setItem('smm.procs', JSON.stringify(procLocal)); } catch(e){} };
+let procEnts = [];
+function procAltFt(f){
+  const p = f.properties || {};
+  if (isFinite(parseFloat(p.alt))){
+    if (p.altRef === 'HEI'){ const ad = ads.find(a => a.icao && a.icao === p.icao); return ad ? Math.round(ad.elevM / FT) + parseFloat(p.alt) : null; }
+    return parseFloat(p.alt);
+  }
+  if (p.typ === 'Platzvolte'){ const ad = ads.find(a => a.icao && a.icao === p.icao); if (ad) return Math.round(ad.elevM / FT / 100) * 100 + 1000; }
+  return null;
+}
+function procCoords(g){
+  if (!g) return [];
+  if (g.type === 'LineString') return g.coordinates;
+  if (g.type === 'Polygon') return g.coordinates[0];
+  if (g.type === 'MultiLineString') return g.coordinates.flat();
+  return [];
+}
+function buildProc(f){
+  const p = f.properties || {}, g = f.geometry || {}, typ = p.typ || 'Route', col = C.Color.fromCssColorString(PTYP[typ] || '#ffd400');
+  const alt = procAltFt(f), hM = alt != null ? alt * FT + GEOID : null, out = [];
+  const lbl = `${typ}${p.icao ? ' ' + p.icao : ''}${p.name ? ' · ' + p.name : ''}${alt != null ? ' · ' + Math.round(alt) + ' ft' : ''}`;
+  const lab = { text: lbl, font: '700 13px sans-serif', fillColor: C.Color.BLACK, showBackground: true, backgroundColor: col.withAlpha(0.9),
+    pixelOffset: new C.Cartesian2(0, -22), disableDepthTestDistance: 5000, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 40000) };
+  if (g.type === 'Point'){
+    const [lon, lat] = g.coordinates;
+    out.push(viewer.entities.add({ position: C.Cartesian3.fromDegrees(lon, lat, hM ?? 0),
+      billboard: { image: p.mand === false ? RP_ICON2 : RP_ICON, width: 22, height: 22, heightReference: hM == null ? C.HeightReference.CLAMP_TO_GROUND : C.HeightReference.NONE, disableDepthTestDistance: 5000 },
+      label: Object.assign({}, lab, { text: (p.name || 'Meldepunkt') + (alt != null ? ' ' + Math.round(alt) + ' ft' : ''), backgroundColor: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.9),
+        heightReference: hM == null ? C.HeightReference.CLAMP_TO_GROUND : C.HeightReference.NONE }) }));
+  } else {
+    let cs = procCoords(g); if (cs.length < 2) return out;
+    if (g.type === 'Polygon' && (cs[0][0] !== cs[cs.length - 1][0] || cs[0][1] !== cs[cs.length - 1][1])) cs = cs.concat([cs[0]]);
+    // Bodenschatten
+    out.push(viewer.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArray(cs.map(c => [c[0], c[1]]).flat()), clampToGround: true, width: 3,
+      material: new C.PolylineDashMaterialProperty({ color: col.withAlpha(0.7), dashLength: 16 }) } }));
+    if (hM != null){
+      out.push(viewer.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights(cs.map(c => [c[0], c[1], hM]).flat()), width: 5, arcType: C.ArcType.NONE,
+        material: new C.PolylineOutlineMaterialProperty({ color: col, outlineColor: C.Color.BLACK, outlineWidth: 2 }) } }));
+    }
+    // Richtungspfeile je Segment
+    for (let i = 0; i < cs.length - 1; i++){
+      const [d, b] = distBrg(cs[i][0], cs[i][1], cs[i + 1][0], cs[i + 1][1]); if (d < 150) continue;
+      const m = [(cs[i][0] + cs[i + 1][0]) / 2, (cs[i][1] + cs[i + 1][1]) / 2];
+      out.push(viewer.entities.add({ position: C.Cartesian3.fromDegrees(m[0], m[1], hM ?? 0),
+        billboard: { image: ARROW, width: 22, height: 22, color: col, alignedAxis: C.Cartesian3.UNIT_Z, rotation: -C.Math.toRadians(b),
+          heightReference: hM == null ? C.HeightReference.CLAMP_TO_GROUND : C.HeightReference.NONE, disableDepthTestDistance: 5000,
+          distanceDisplayCondition: new C.DistanceDisplayCondition(0, 30000) } }));
+    }
+    out.push(viewer.entities.add({ position: C.Cartesian3.fromDegrees(cs[0][0], cs[0][1], hM ?? 0),
+      label: Object.assign({}, lab, { heightReference: hM == null ? C.HeightReference.CLAMP_TO_GROUND : C.HeightReference.NONE }) }));
+  }
+  for (const e of out) e._proc = f;
+  return out;
+}
+function renderProcs(){
+  for (const e of procEnts) viewer.entities.remove(e); procEnts = [];
+  if (!$('procOn').checked) return;
+  const ofs = $('procOfm').checked ? procOfm : [];
+  for (const f of [...ofs, ...procFile, ...procLocal]) procEnts.push(...buildProc(f));
+  $('procSt').textContent = `Angezeigt: ${ofs.length} von open flightmaps, ${procFile.length} aus Datei, ${procLocal.length} eigene`;
+}
+async function loadProcFile(){
+  try {
+    const r = await fetchT('data/vfr-verfahren.geojson', { cache: 'no-cache' }, 8000);
+    const j = await r.json(); procFile = (j.features || []).map(f => Object.assign(f, { _src: 'Datei' })); await dataPut('procfile', j);
+  } catch(e){ const j = await dataGet('procfile'); procFile = j ? (j.features || []).map(f => Object.assign(f, { _src: 'Datei' })) : []; }
+  renderProcs();
+}
+function ofmTyp(t){ t = String(t || '').toUpperCase();
+  if (/CIRC|TFC|TRAFFIC|PATTERN/.test(t)) return 'Platzvolte';
+  if (/ARR|APP|ENTRY|INB/.test(t)) return 'Anflug';
+  if (/DEP|EXIT|OUTB/.test(t)) return 'Abflug';
+  return 'Route'; }
+function ofmFeatures(){
+  if (!ofm) return [];
+  const use = $('ofmUse').value, q = `open flightmaps · AIRAC ${ofm.airac} · indikativ, VAC massgebend`, fs = [];
+  for (const p of ofm.procs || []){
+    if (use && p.usage !== use) continue;
+    const v = parseFloat(p.alt), alt = isFinite(v) ? (/^M/i.test(p.uom || '') ? Math.round(v / FT) : v) : undefined;
+    const dir = /^L/i.test(p.dir || '') ? 'Linksvolte' : /^R/i.test(p.dir || '') ? 'Rechtsvolte' : '';
+    fs.push({ type: 'Feature', _src: 'OFM', properties: { typ: ofmTyp(p.type), icao: p.icao,
+      name: [p.name, p.rwy && p.rwy !== p.name ? p.rwy : '', dir].filter(Boolean).join(' · '), alt, altRef: /HEI|AGL|HGT/i.test(p.altCode || '') ? 'HEI' : '',
+      usage: p.usage, approx: p.approx, ofmType: p.type, quelle: q }, geometry: { type: 'LineString', coordinates: p.coords } });
+  }
+  for (const r of ofm.points || []) fs.push({ type: 'Feature', _src: 'OFM', properties: { typ: 'Meldepunkt', icao: r.icao, name: r.name,
+    mand: /MRP|COMP|MAND/i.test(r.type || ''), quelle: q }, geometry: { type: 'Point', coordinates: [r.lon, r.lat] } });
+  return fs;
+}
+async function loadOfm(force){
+  let d = await dataGet('ofm');
+  if ((force || !d || Date.now() - d.fetched > 7 * 864e5) && navigator.onLine){
+    try {
+      const r = await fetchT('/.netlify/functions/ofm', {}, 45000), j = await r.json().catch(() => ({ error: 'HTTP ' + r.status }));
+      if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status));
+      d = j; await dataPut('ofm', j);
+    } catch(e){ $('ofmSt').textContent = 'open flightmaps: ' + (e.message || e) + (d ? ` – nutze gespeicherte AIRAC ${d.airac}` : ''); if (!d) return; }
+  }
+  if (!d) return;
+  ofm = d;
+  const us = [...new Set((d.procs || []).map(p => p.usage).filter(Boolean))].sort();
+  $('ofmUse').innerHTML = '<option value="">alle Kategorien</option>' + us.map(u => `<option value="${esc(u)}" ${CFG.ofmUse === u ? 'selected' : ''}>${esc(u)}</option>`).join('');
+  procOfm = ofmFeatures(); renderProcs(); assignAdFreqs();
+  const types = Object.entries(d.types || {}).map(([k, v]) => `${k || '?'}: ${v}`).join(', ');
+  $('ofmSt').textContent = `AIRAC ${d.airac}: ${(d.procs || []).length} Verfahren, ${(d.points || []).length} Meldepunkte, Frequenzen für ${Object.keys(d.freqs || {}).length} Plätze` +
+    (types ? ` (${types})` : '') + (Date.now() - d.fetched > 28 * 864e5 ? ' · VERALTET – aktualisieren' : '');
+}
+$('ofmUse').onchange = e => { CFG.ofmUse = e.target.value; saveCfg(); procOfm = ofmFeatures(); renderProcs(); };
+$('ofmGo').onclick = () => loadOfm(true);
+$('procOfm').checked = CFG.procOfm ?? true;
+$('procOfm').onchange = e => { CFG.procOfm = e.target.checked; saveCfg(); renderProcs(); };
+function guessTyp(name, isPt){
+  const n = String(name || '').toLowerCase();
+  if (isPt) return 'Meldepunkt';
+  if (/volte|circuit|platzrunde|pattern/.test(n)) return 'Platzvolte';
+  if (/anflug|arr|approach|einflug/.test(n)) return 'Anflug';
+  if (/abflug|dep|ausflug/.test(n)) return 'Abflug';
+  return 'Route';
+}
+function importText(txt, fname){
+  const out = [];
+  if (/^\s*</.test(txt)){
+    const x = new DOMParser().parseFromString(txt, 'application/xml');
+    for (const pm of x.getElementsByTagName('Placemark')){
+      const name = (pm.getElementsByTagName('name')[0] || {}).textContent || '';
+      const parse = s => s.trim().split(/\s+/).map(t => t.split(',').map(Number)).filter(c => c.length >= 2 && isFinite(c[0]));
+      const ls = pm.getElementsByTagName('LineString')[0], pt = pm.getElementsByTagName('Point')[0], pg = pm.getElementsByTagName('Polygon')[0];
+      const el = ls || pg || pt; if (!el) continue;
+      const cs = parse((el.getElementsByTagName('coordinates')[0] || {}).textContent || ''); if (!cs.length) continue;
+      const z = cs.find(c => c[2] > 0), alt = z ? Math.round(z[2] / FT / 50) * 50 : undefined;
+      out.push({ type: 'Feature', properties: { typ: guessTyp(name, !!pt && !ls && !pg), name, alt, quelle: 'Import ' + fname },
+        geometry: pt && !ls && !pg ? { type: 'Point', coordinates: cs[0].slice(0, 2) } : { type: pg ? 'Polygon' : 'LineString', coordinates: pg ? [cs.map(c => c.slice(0, 2))] : cs.map(c => c.slice(0, 2)) } });
+    }
+    // GPX-Routen/Tracks
+    for (const tag of ['rte', 'trk']) for (const r of x.getElementsByTagName(tag)){
+      const name = (r.getElementsByTagName('name')[0] || {}).textContent || fname;
+      const pts = [...r.getElementsByTagName(tag === 'rte' ? 'rtept' : 'trkpt')].map(p => [Number(p.getAttribute('lon')), Number(p.getAttribute('lat'))]);
+      if (pts.length > 1) out.push({ type: 'Feature', properties: { typ: guessTyp(name), name, quelle: 'Import ' + fname }, geometry: { type: 'LineString', coordinates: pts } });
+    }
+  } else {
+    const j = JSON.parse(txt), fs = j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : [];
+    for (const f of fs){ if (!f.geometry) continue; f.properties = f.properties || {};
+      if (!f.properties.typ) f.properties.typ = guessTyp(f.properties.name, f.geometry.type === 'Point');
+      f.properties.quelle = f.properties.quelle || 'Import ' + fname; out.push(f); }
+  }
+  return out;
+}
+$('procImp').onchange = async e => {
+  let n = 0;
+  for (const file of e.target.files){ try { const fs = importText(await file.text(), file.name); procLocal.push(...fs); n += fs.length; } catch(err){ $('procSt').textContent = 'Import-Fehler ' + file.name + ': ' + err.message; } }
+  e.target.value = ''; saveLocal(); renderProcs(); if (n) $('procSt').textContent = `${n} Objekte importiert. ` + $('procSt').textContent;
+};
+$('procExp').onclick = () => dlFile('vfr-verfahren-eigene.geojson', JSON.stringify({ type: 'FeatureCollection', features: procLocal.map(({ _src, ...f }) => f) }, null, 1), 'application/geo+json');
+$('procOn').checked = CFG.procOn ?? true;
+$('procOn').onchange = e => { CFG.procOn = e.target.checked; saveCfg(); renderProcs(); };
+
+// Zeichnen-Editor
+let edit = null;
+const edPrev = viewer.entities.add({ show: false, polyline: { width: 4, clampToGround: true,
+  material: new C.PolylineDashMaterialProperty({ color: C.Color.YELLOW, dashLength: 12 }),
+  positions: new C.CallbackProperty(() => edit ? C.Cartesian3.fromDegreesArray((edit.close && edit.pts.length > 2 ? edit.pts.concat([edit.pts[0]]) : edit.pts).flat()) : [], false) } });
+const edPts = [];
+function edRedraw(){
+  for (const e of edPts) viewer.entities.remove(e); edPts.length = 0;
+  if (!edit) return;
+  edit.pts.forEach((p, i) => edPts.push(viewer.entities.add({ position: C.Cartesian3.fromDegrees(p[0], p[1]),
+    point: { pixelSize: 12, color: i ? C.Color.YELLOW : C.Color.LIME, outlineColor: C.Color.BLACK, outlineWidth: 2, heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+    label: { text: String(i + 1), font: '700 12px sans-serif', pixelOffset: new C.Cartesian2(0, -16), fillColor: C.Color.BLACK, showBackground: true, backgroundColor: C.Color.YELLOW,
+      heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY } })));
+  $('edN').textContent = edit.pts.length + ' Punkte';
+}
+function startEdit(pre = {}){
+  edit = { pts: [], close: false, ...pre };
+  $('edTyp').value = pre.typ || 'Platzvolte'; $('edIcao').value = pre.icao || ''; $('edName').value = pre.name || ''; $('edAlt').value = pre.alt || '';
+  $('edClose').checked = ($('edTyp').value === 'Platzvolte');
+  $('edit').style.display = 'block'; edPrev.show = true; edRedraw(); hideInfo();
+  if (innerWidth < 900) $('panel').classList.add('hide');
+}
+function endEdit(){ edit = null; $('edit').style.display = 'none'; edPrev.show = false; edRedraw(); }
+$('edTyp').onchange = () => { $('edClose').checked = $('edTyp').value === 'Platzvolte'; };
+$('edClose').onchange = e => { if (edit) edit.close = e.target.checked; };
+$('edUndo').onclick = () => { if (edit){ edit.pts.pop(); edRedraw(); } };
+$('edCancel').onclick = endEdit;
+$('edSave').onclick = () => {
+  if (!edit) return;
+  const typ = $('edTyp').value, pt = typ === 'Meldepunkt';
+  if (pt ? edit.pts.length < 1 : edit.pts.length < 2){ $('edN').textContent = 'Zu wenige Punkte'; return; }
+  const close = $('edClose').checked && edit.pts.length > 2;
+  const f = { type: 'Feature', properties: { typ, icao: $('edIcao').value.trim().toUpperCase(), name: $('edName').value.trim(),
+      alt: parseFloat($('edAlt').value) || undefined, quelle: 'Eigene Zeichnung ' + new Date().toLocaleDateString('de-CH') },
+    geometry: pt ? { type: 'Point', coordinates: edit.pts[0] } : close ? { type: 'Polygon', coordinates: [edit.pts.concat([edit.pts[0]])] } : { type: 'LineString', coordinates: edit.pts } };
+  if (edit.replace){ const i = procLocal.indexOf(edit.replace); if (i >= 0) procLocal.splice(i, 1); }
+  procLocal.push(f); saveLocal(); endEdit(); renderProcs();
+};
+$('procDraw').onclick = () => startEdit({});
+
+// Track-Aufzeichnung
+let rec = null, trkIdx = [], trkShown = new Map();
+const TRKCOL = C.Color.fromCssColorString('#ff9f1c');
+async function loadTrkIdx(){ trkIdx = (await dataGet('tracks')) || []; renderTrkList(); }
+function trkStats(pts){
+  let d = 0, mx = -1e9;
+  for (let i = 1; i < pts.length; i++) d += distBrg(pts[i - 1][1], pts[i - 1][2], pts[i][1], pts[i][2])[0];
+  for (const p of pts) mx = Math.max(mx, (p[3] - GEOID) / FT);
+  return { dist: d, maxFt: pts.length ? mx : 0, dur: pts.length ? (pts[pts.length - 1][0] - pts[0][0]) / 1000 : 0 };
+}
+const fmtDur = s => Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ' h';
+async function saveRec(final){
+  if (!rec) return;
+  const st = trkStats(rec.pts);
+  await dataPut('trk-' + rec.id, { pts: rec.pts });
+  const meta = { id: rec.id, name: rec.name, start: rec.start, end: Date.now(), n: rec.pts.length, ...st, open: !final };
+  trkIdx = trkIdx.filter(t => t.id !== rec.id).concat([meta]);
+  await dataPut('tracks', trkIdx); renderTrkList();
+}
+function recStart(){
+  const id = Date.now(), na = own.valid ? nearestAd(own.lon, own.lat) : null;
+  rec = { id, start: id, pts: [], name: new Date(id).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }) + (na && na.d < 5000 ? ' ab ' + (na.a.icao || na.a.name) : '') };
+  rec.timer = setInterval(() => saveRec(false), 30000);
+  $('recBtn').textContent = '■ Aufzeichnung stoppen'; $('recBtn').classList.add('on');
+}
+async function recStop(){
+  if (!rec) return;
+  clearInterval(rec.timer);
+  const na = rec.pts.length ? nearestAd(rec.pts[rec.pts.length - 1][1], rec.pts[rec.pts.length - 1][2]) : null;
+  if (na && na.d < 5000 && !/ nach /.test(rec.name)) rec.name += ' nach ' + (na.a.icao || na.a.name);
+  if (rec.pts.length > 1) await saveRec(true);
+  const id = rec.id; rec = null;
+  $('recBtn').textContent = '● Aufzeichnen'; $('recBtn').classList.remove('on');
+  if (trkIdx.find(t => t.id === id)) showTrk(id, true);
+}
+function recTick(){
+  if (!rec){
+    if ($('recAuto').checked && own.valid && own.gs > 40 && src === 'gps') recStart();
+    else return;
+  }
+  const now = Date.now(), last = rec.pts[rec.pts.length - 1];
+  if (last && now - last[0] < 2000 && distBrg(last[1], last[2], own.lon, own.lat)[0] < 60) return;
+  rec.pts.push([now, +own.lon.toFixed(6), +own.lat.toFixed(6), Math.round(own.altM * 10) / 10, Math.round(own.gs), Math.round(own.trk)]);
+  const st = trkStats(rec.pts);
+  $('recSt').textContent = `● Läuft: ${fmtDur(st.dur)} · ${(st.dist / NM).toFixed(1)} NM · ${rec.pts.length} Punkte`;
+}
+async function showTrk(id, on){
+  const old = trkShown.get(id); if (old){ for (const e of old) viewer.entities.remove(e); trkShown.delete(id); }
+  if (on){
+    const t = await dataGet('trk-' + id); if (!t || t.pts.length < 2) return;
+    const pos = C.Cartesian3.fromDegreesArrayHeights(t.pts.map(p => [p[1], p[2], p[3]]).flat());
+    trkShown.set(id, [
+      viewer.entities.add({ polyline: { positions: pos, width: 4, arcType: C.ArcType.NONE, material: new C.PolylineOutlineMaterialProperty({ color: TRKCOL, outlineColor: C.Color.BLACK, outlineWidth: 1.5 }) } }),
+      viewer.entities.add({ wall: { positions: pos, material: TRKCOL.withAlpha(0.18), outline: false } })
+    ]);
+  }
+  renderTrkList();
+}
+function gpx(meta, pts){
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Swiss 3D Moving Map" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${esc(meta.name)}</name><trkseg>\n` +
+    pts.map(p => `<trkpt lat="${p[2]}" lon="${p[1]}"><ele>${(p[3] - GEOID).toFixed(1)}</ele><time>${new Date(p[0]).toISOString()}</time><extensions><speed>${(p[4] / 1.94384).toFixed(1)}</speed><course>${p[5]}</course></extensions></trkpt>`).join('\n') +
+    '\n</trkseg></trk>\n</gpx>\n';
+}
+function renderTrkList(){
+  $('trkList').innerHTML = trkIdx.slice().sort((a, b) => b.start - a.start).map(t =>
+    `<div class="nl" data-t="${t.id}"><b>${esc(t.name)}</b>${t.open ? ' <span class="dabs">unvollständig</span>' : ''}<br>` +
+    `<small>${esc(fmtDur(t.dur))} · ${esc((t.dist / NM).toFixed(1))} NM · max. ${esc(Math.round(t.maxFt / 10) * 10)} ft · ${esc(t.n)} Punkte</small>` +
+    `<div class="grp" style="margin-top:4px"><button data-a="show">${trkShown.has(t.id) ? 'Ausblenden' : 'Zeigen'}</button><button data-a="fly">Hinfliegen</button><button data-a="gpx">GPX</button><button data-a="del">Löschen</button></div></div>`).join('') ||
+    '<div class="st">Noch keine Tracks gespeichert.</div>';
+}
+$('trkList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'), row = e.target.closest('[data-t]'); if (!b || !row) return;
+  const id = Number(row.dataset.t), meta = trkIdx.find(t => t.id === id); if (!meta) return;
+  if (b.dataset.a === 'show') showTrk(id, !trkShown.has(id));
+  if (b.dataset.a === 'gpx'){ const t = await dataGet('trk-' + id); if (t) dlFile(meta.name.replace(/[^\w\- .]+/g, '_') + '.gpx', gpx(meta, t.pts), 'application/gpx+xml'); }
+  if (b.dataset.a === 'fly'){ const t = await dataGet('trk-' + id); if (!t) return; if (!trkShown.has(id)) showTrk(id, true);
+    const xs = t.pts.map(p => p[1]), ys = t.pts.map(p => p[2]); setCam('free');
+    viewer.camera.flyTo({ destination: C.Rectangle.fromDegrees(Math.min(...xs) - 0.05, Math.min(...ys) - 0.08, Math.max(...xs) + 0.05, Math.max(...ys) + 0.02) }); }
+  if (b.dataset.a === 'del'){
+    if (!confirm(`Track „${meta.name}“ endgültig löschen?`)) return;
+    showTrk(id, false); trkIdx = trkIdx.filter(t => t.id !== id); await dataPut('tracks', trkIdx);
+    if (hasCache) await (await caches.open('smm-data')).delete(dKey('trk-' + id));
+    renderTrkList();
+  }
+});
+$('recBtn').onclick = () => rec ? recStop() : recStart();
+$('recAuto').checked = !!CFG.recAuto;
+$('recAuto').onchange = e => { CFG.recAuto = e.target.checked; saveCfg(); };
+addEventListener('pagehide', () => { if (rec) saveRec(false); });
+loadTrkIdx(); loadProcFile(); loadOfm(false);
+
+// ---------- Declutter ----------
+const DCF = { dcBand: 'band', dcAsp: 'asp', dcAd: 'ad', dcTrf: 'trf', dcObs: 'obs', dcInact: 'inact', dcFreq: 'freq' };
+function dcToUi(){
+  for (const [id, k] of Object.entries(DCF)){ const el = $(id); if (el.type === 'checkbox') el.checked = !!DC[k]; else el.value = String(DC[k]); }
+  const lvl = Object.keys(DCP).find(k => Object.keys(DCP[k]).every(x => x === 'n' || String(DCP[k][x]) === String(DC[x]))) || 'custom';
+  $('dcLvl').value = lvl; $('dcBtn').textContent = '◐ Declutter: ' + (DCP[lvl] ? DCP[lvl].n : 'Benutzerdef.');
+}
+function dcApply(){
+  CFG.dc = DC; saveCfg(); dcToUi();
+  refreshVis(); redrawObs(); styleTraffic();
+  for (const e of adEnts){ e.label.show = DC.ad > 0; e.label.distanceDisplayCondition = new C.DistanceDisplayCondition(0, DC.ad || 1); e.label.text = adLbl(e._ad); }
+}
+for (const [id, k] of Object.entries(DCF)) $(id).onchange = e => {
+  const el = e.target; DC[k] = el.type === 'checkbox' ? el.checked : (isNaN(+el.value) ? el.value : +el.value); dcApply(); };
+$('dcLvl').onchange = e => { if (DCP[e.target.value]){ DC = Object.assign({}, DCP[e.target.value]); dcApply(); } };
+$('dcBtn').onclick = () => { const ks = Object.keys(DCP), cur = ks.indexOf($('dcLvl').value); DC = Object.assign({}, DCP[ks[(cur + 1) % ks.length]]); dcApply(); };
+dcToUi();
+
 // ---------- Vertikalprofil ----------
 let prof = null, profBusy = false, profTerr = null;
 const profC = $('profC');
+const PCOL = { line: '#00e5ff', own: '#ff4fd8', terr: '#c8a26a' };
+// Profillinie auf der 3D-Karte (am Boden) + Start/Ende + Cursor
+const profLineEnt = viewer.entities.add({ show: false, polyline: { width: 6, clampToGround: true,
+  material: new C.PolylineOutlineMaterialProperty({ color: C.Color.fromCssColorString(PCOL.line), outlineColor: C.Color.BLACK, outlineWidth: 2 }),
+  positions: new C.CallbackProperty(() => prof && prof.data ? [C.Cartesian3.fromDegrees(...prof.data.A), C.Cartesian3.fromDegrees(...prof.data.B)] : [], false) } });
+const mkEnd = txt => viewer.entities.add({ show: false, point: { pixelSize: 12, color: C.Color.fromCssColorString(PCOL.line), outlineColor: C.Color.BLACK, outlineWidth: 2,
+    heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+  label: { text: txt, font: '700 14px sans-serif', fillColor: C.Color.BLACK, showBackground: true, backgroundColor: C.Color.fromCssColorString(PCOL.line),
+    pixelOffset: new C.Cartesian2(0, -22), heightReference: C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+const profStart = mkEnd('START'), profEnd = mkEnd('ENDE');
+const profCur = viewer.entities.add({ show: false,
+  position: new C.CallbackProperty(() => { const d = prof && prof.data; if (!d || prof.hi == null) return undefined;
+    const p = d.pts[prof.hi]; return C.Cartesian3.fromDegrees(p[0], p[1], (d.tFt[prof.hi] * FT + GEOID) + 5); }, false),
+  point: { pixelSize: 14, color: C.Color.YELLOW, outlineColor: C.Color.BLACK, outlineWidth: 3, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+  label: { text: new C.CallbackProperty(() => prof && prof.hi != null && prof.data ? (prof.hi / (prof.data.N - 1) * prof.data.D / NM).toFixed(1) + ' NM' : '', false),
+    font: '700 13px sans-serif', fillColor: C.Color.BLACK, showBackground: true, backgroundColor: C.Color.YELLOW, pixelOffset: new C.Cartesian2(0, -24),
+    disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+function showProfEnts(on){ profLineEnt.show = profStart.show = profEnd.show = on; profCur.show = on && prof && prof.hi != null; }
+
 function openProfile(mode){
   if (!tapPt && mode !== 'trk') return;
   if (mode === 'thru'){
     const h = C.Math.toDegrees(viewer.camera.heading);
-    prof = { mode, a: move(tapPt.lon, tapPt.lat, h + 180, 10 * NM), b: move(tapPt.lon, tapPt.lat, h, 10 * NM) };
+    prof = { mode, a: move(tapPt.lon, tapPt.lat, h + 180, 10 * NM), b: move(tapPt.lon, tapPt.lat, h, 10 * NM), mid: [tapPt.lon, tapPt.lat] };
   } else prof = { mode, b: tapPt ? [tapPt.lon, tapPt.lat] : null };
-  profTerr = null;
+  prof.hi = null; profTerr = null;
   $('prof').style.display = 'flex'; $('asp').style.display = 'none';
-  drawProfile();
+  computeProfile();
 }
-$('profX').onclick = () => { prof = null; $('prof').style.display = 'none'; $('asp').style.display = ''; };
+$('profX').onclick = () => { prof = null; showProfEnts(false); $('prof').style.display = 'none'; $('asp').style.display = ''; };
 function profLine(){
   if (prof.mode === 'trk'){ if (!own.valid) return null; const len = Math.max(15 * NM, own.gs / 1.94384 * 300); return [[own.lon, own.lat], move(own.lon, own.lat, own.trk, len)]; }
-  if (prof.mode === 'to'){ if (!own.valid) return prof.a ? [prof.a, prof.b] : null; prof.a = [own.lon, own.lat]; return [prof.a, prof.b]; }
+  if (prof.mode === 'to'){ if (own.valid) prof.a = [own.lon, own.lat]; return prof.a ? [prof.a, prof.b] : null; }
   return [prof.a, prof.b];
 }
-async function drawProfile(){
+async function computeProfile(){
   if (!prof || profBusy) return;
   const line = profLine(); if (!line) return;
   const [A, B] = line, N = 160, [D, brg] = distBrg(A[0], A[1], B[0], B[1]);
   if (D < 200) return;
   const pts = Array.from({ length: N }, (_, i) => [A[0] + (B[0] - A[0]) * i / (N - 1), A[1] + (B[1] - A[1]) * i / (N - 1)]);
-  // Gelände
   let terr = pts.map(p => globe.getHeight(C.Cartographic.fromDegrees(p[0], p[1])));
-  const key = A.join() + B.join();
-  if (terrainReady && (prof.mode === 'thru' ? !profTerr : true) && (!profTerr || profTerr.key !== key)){
+  const key = A.map(v => v.toFixed(4)).join() + B.map(v => v.toFixed(4)).join();
+  if (terrainReady && (!profTerr || profTerr.key !== key)){
     profBusy = true;
     try { const c = pts.map(p => C.Cartographic.fromDegrees(p[0], p[1])); await C.sampleTerrainMostDetailed(viewer.terrainProvider, c);
       profTerr = { key, h: c.map(x => x.height) }; } catch(e){}
     profBusy = false;
+    if (!prof) return;
   }
   if (profTerr && profTerr.key === key) terr = profTerr.h;
-  const tFt = terr.map((h, i) => h === undefined ? (i ? null : 0) : (h - GEOID) / FT);
-  for (let i = 0; i < N; i++) if (tFt[i] === null) tFt[i] = tFt[i - 1] ?? 0;
-  const ownFt = own.valid ? (own.altM - GEOID) / FT : 0;
-  const maxFt = Math.min(25000, Math.ceil(Math.max(Math.max(...tFt) + 3500, ownFt + 3000, 6000) / 1000) * 1000);
-  // Zeichnen
+  const tFt = terr.map((h, i) => h === undefined ? null : (h - GEOID) / FT);
+  for (let i = 0; i < N; i++) if (tFt[i] === null) tFt[i] = i ? tFt[i - 1] : 0;
+  const vis = spaces.filter(s => CATS[s.cat].on && s.cat !== 'FIR' && s.cat !== 'AWY' && limFt(s.lo, 0, false) <= capFt)
+    .map(s => ({ s, ins: pts.map(p => inSpace(s, p[0], p[1])) })).filter(v => v.ins.some(Boolean))
+    .sort((a, b) => limFt(b.s.up, 0, true) - limFt(a.s.up, 0, true));
+  const obsL = [];
+  for (const o of obs){
+    if (o.h < obsMin && !o.ntm) continue;
+    for (const part of o.geom) for (const c of part){
+      if (distSeg(c[0], c[1], A[0], A[1], B[0], B[1]) > 300) continue;
+      obsL.push({ o, f: Math.min(1, distBrg(A[0], A[1], c[0], c[1])[0] / D), top: (c[2] ?? o.top) / FT });
+    }
+  }
+  // eigener Flugweg (Kurs-Modus) bzw. eigene Höhe
+  const ownFt = own.valid ? (own.altM - GEOID) / FT : null;
+  let path = null, minClr = null;
+  if (own.valid && prof.mode !== 'thru'){
+    const sec = own.gs > 5 ? D / (own.gs / 1.94384) : 0;
+    path = tFt.map((_, i) => ownFt + (prof.mode === 'trk' ? own.vs * sec * i / (N - 1) / 60 : 0));
+    if (prof.mode === 'trk') for (let i = 0; i < N; i++){ const c = path[i] - tFt[i]; if (!minClr || c < minClr.c) minClr = { c, i }; }
+  }
+  prof.data = { A, B, D, brg, N, pts, tFt, vis, obsL, ownFt, path, minClr };
+  showProfEnts(true);
+  profStart.position = C.Cartesian3.fromDegrees(A[0], A[1]); profEnd.position = C.Cartesian3.fromDegrees(B[0], B[1]);
+  profStart.label.text = prof.mode === 'thru' ? 'START' : 'START · DU';
+  profEnd.label.text = prof.mode === 'to' ? 'ZIEL' : 'ENDE';
+  renderProfile();
+}
+function renderProfile(){
+  const d = prof && prof.data; if (!d) return;
+  const { N, tFt, D, vis, obsL, ownFt, path, minClr } = d;
   const dpr = devicePixelRatio || 1, W = profC.clientWidth, H = profC.clientHeight;
   if (!W || !H) return;
   profC.width = W * dpr; profC.height = H * dpr;
   const g = profC.getContext && profC.getContext('2d'); if (!g) return;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const pl = 54, pr = 12, pt = 10, pb = 24, w = W - pl - pr, h = H - pt - pb;
+  const tMax = Math.max(...tFt);
+  const maxFt = Math.min(25000, Math.ceil(Math.max(tMax + 3500, (ownFt || 0) + 3000, 6000) / 1000) * 1000);
+  const pl = 62, pr = 14, pt = 8, pb = 34, w = W - pl - pr, h = H - pt - pb;
   const X = i => pl + i / (N - 1) * w, Y = ft => pt + h - Math.max(-500, Math.min(ft, maxFt)) / maxFt * h;
-  g.font = '11px ui-monospace,monospace'; g.fillStyle = '#8b98a5'; g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
-  const step = maxFt > 12000 ? 2000 : 1000;
-  for (let f = 0; f <= maxFt; f += step){ g.beginPath(); g.moveTo(pl, Y(f)); g.lineTo(W - pr, Y(f)); g.stroke(); g.fillText(f >= 10000 ? 'FL' + f / 100 : f + '', 4, Y(f) + 4); }
-  const nm = D / NM, xs = nm > 30 ? 10 : nm > 12 ? 5 : nm > 5 ? 2 : 1;
-  for (let k = 0; k <= nm; k += xs){ const x = pl + k / nm * w; g.fillText(k + ' NM', x - 10, H - 6); }
+  const txtBox = (t, x, y, bg, fg, font, align = 'left') => {
+    g.font = font; const tw = g.measureText(t).width + 8, bx = align === 'center' ? x - tw / 2 : align === 'right' ? x - tw : x;
+    g.fillStyle = bg; g.fillRect(bx, y - 12, tw, 16); g.fillStyle = fg; g.textAlign = 'left'; g.fillText(t, bx + 4, y);
+  };
+  // Himmel
+  const sky = g.createLinearGradient(0, pt, 0, pt + h); sky.addColorStop(0, '#0e2236'); sky.addColorStop(1, '#16324a');
+  g.fillStyle = sky; g.fillRect(pl, pt, w, h);
+  // Raster + Achsen
+  g.font = '12px ui-monospace,monospace'; g.lineWidth = 1;
+  const step = maxFt > 14000 ? 2000 : 1000;
+  for (let f = 0; f <= maxFt; f += step){
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(pl, Y(f)); g.lineTo(W - pr, Y(f)); g.stroke();
+    g.fillStyle = '#c9d4de'; g.textAlign = 'right'; g.fillText(f >= 10000 ? 'FL' + f / 100 : String(f), pl - 6, Y(f) + 4);
+  }
+  g.save(); g.translate(13, pt + h / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillStyle = '#8b98a5'; g.font = '11px sans-serif';
+  g.fillText('Höhe ft AMSL', 0, 0); g.restore();
   // Lufträume
-  const vis = spaces.filter(s => CATS[s.cat].on && s.cat !== 'FIR' && s.cat !== 'AWY' && limFt(s.lo, 0, false) <= capFt)
-    .sort((a, b) => limFt(b.up, 0, true) - limFt(a.up, 0, true));
-  for (const s of vis){
-    const ins = pts.map(p => inSpace(s, p[0], p[1]));
-    if (!ins.some(Boolean)) continue;
-    const ina = s.state === 'inactive', col = CATS[s.cat].col;
+  for (const { s, ins } of vis){
+    const ina = s.state === 'inactive', act = s.state === 'active', col = CATS[s.cat].col;
     for (let i = 0; i < N; ){
       if (!ins[i]){ i++; continue; }
       let j = i; while (j + 1 < N && ins[j + 1]) j++;
       const top = [], bot = [];
       for (let k = i; k <= j; k++){ top.push([X(k), Y(limFt(s.up, tFt[k], true))]); bot.push([X(k), Y(Math.max(limFt(s.lo, tFt[k], false), tFt[k]))]); }
-      g.beginPath(); top.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); bot.reverse().forEach(p => g.lineTo(p[0], p[1])); g.closePath();
-      g.globalAlpha = ina ? 0.06 : s.state === 'active' ? 0.45 : 0.25; g.fillStyle = col; g.fill();
-      g.globalAlpha = ina ? 0.4 : 1; g.strokeStyle = col; g.lineWidth = s.state === 'active' ? 3 : 2; g.setLineDash(ina ? [5, 5] : []);
+      g.beginPath(); top.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); [...bot].reverse().forEach(p => g.lineTo(p[0], p[1])); g.closePath();
+      g.globalAlpha = ina ? 0.07 : act ? 0.45 : 0.28; g.fillStyle = col; g.fill();
+      g.globalAlpha = ina ? 0.45 : 1; g.strokeStyle = col; g.lineWidth = act ? 3.5 : 2.5; g.setLineDash(ina ? [5, 5] : []);
       g.beginPath(); top.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
-      if (s.lo.ref !== 'GND'){ g.setLineDash([8, 6]); g.beginPath(); bot.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+      if (s.lo.ref !== 'GND'){ g.setLineDash([8, 5]); g.beginPath(); bot.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
       g.setLineDash([]); g.globalAlpha = 1;
       const wpx = X(j) - X(i);
-      if (wpx > 60){
-        const tx = (X(i) + X(j)) / 2, ty = Math.max(pt + 11, top[Math.floor(top.length / 2)][1] + 13);
-        const t1 = (s.state === 'active' ? 'AKTIV ' : ina ? 'inaktiv ' : '') + (s.cls ? s.cls + ' ' : '') + (s.name || s.kind);
-        g.font = (ina ? '500 ' : '700 ') + '11px sans-serif'; g.textAlign = 'center';
-        g.fillStyle = ina ? '#8b98a5' : '#fff'; g.fillText(t1.slice(0, Math.floor(wpx / 6)), tx, ty);
-        g.fillStyle = ina ? '#6b7783' : '#cfd8e0'; g.fillText((s.loTxt + ' – ' + s.upTxt).slice(0, Math.floor(wpx / 6)), tx, ty + 12);
-        g.textAlign = 'start'; g.font = '11px ui-monospace,monospace';
+      if (wpx > 70){
+        const mid = Math.floor(top.length / 2), tx = Math.max(pl + 4, Math.min(W - pr - 4, (X(i) + X(j)) / 2));
+        const ty = Math.max(pt + 14, Math.min(top[mid][1] + 16, bot[mid][1] - 20));
+        const t1 = (act ? 'AKTIV · ' : ina ? 'inaktiv · ' : '') + (s.cls ? s.cls + ' · ' : '') + (s.name || s.kind);
+        const t2 = s.loTxt + ' – ' + s.upTxt, mx = Math.floor(wpx / 7);
+        txtBox(t1.slice(0, mx), tx, ty, ina ? 'rgba(0,0,0,.35)' : col, ina ? '#9aa6b2' : '#000', '700 11px sans-serif', 'center');
+        if (bot[mid][1] - ty > 30) txtBox(t2.slice(0, mx), tx, ty + 15, 'rgba(0,0,0,.6)', ina ? '#8b98a5' : '#fff', '11px ui-monospace,monospace', 'center');
       }
       i = j + 1;
     }
   }
   // Gelände
-  g.beginPath(); g.moveTo(X(0), Y(-500)); tFt.forEach((f, i) => g.lineTo(X(i), Y(f))); g.lineTo(X(N - 1), Y(-500)); g.closePath();
-  g.fillStyle = '#5b4426'; g.fill(); g.strokeStyle = '#c8a26a'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(X(0), pt + h); tFt.forEach((f, i) => g.lineTo(X(i), Y(f))); g.lineTo(X(N - 1), pt + h); g.closePath();
+  const tg = g.createLinearGradient(0, Y(tMax), 0, pt + h); tg.addColorStop(0, '#7a5b33'); tg.addColorStop(1, '#3f2e18');
+  g.fillStyle = tg; g.fill(); g.strokeStyle = PCOL.terr; g.lineWidth = 2.5;
   g.beginPath(); tFt.forEach((f, i) => i ? g.lineTo(X(i), Y(f)) : g.moveTo(X(i), Y(f))); g.stroke();
-  // Hindernisse nahe der Linie (300 m)
-  for (const o of obs){
-    if (o.h < obsMin && !o.ntm) continue;
-    for (const part of o.geom) for (const c of part){
-      if (distSeg(c[0], c[1], A[0], A[1], B[0], B[1]) > 300) continue;
-      const [dd] = distBrg(A[0], A[1], c[0], c[1]), x = pl + Math.min(1, dd / D) * w, topFt = ((c[2] ?? o.top)) / FT;
-      g.strokeStyle = o.ntm ? '#ff7a00' : o.h >= 100 ? '#ffd400' : '#ff2a2a'; g.lineWidth = 2.5;
-      g.beginPath(); g.moveTo(x, Y(topFt - o.h / FT)); g.lineTo(x, Y(topFt)); g.stroke();
-    }
+  // Distanzachse
+  g.fillStyle = '#0d1117'; g.fillRect(0, pt + h, W, pb);
+  const nm = D / NM, xs = nm > 30 ? 10 : nm > 12 ? 5 : nm > 5 ? 2 : 1;
+  g.textAlign = 'center'; g.fillStyle = '#c9d4de'; g.font = '12px ui-monospace,monospace';
+  for (let k = 0; k <= nm + 1e-6; k += xs){ const x = pl + k / nm * w; g.fillText(k + '', x, pt + h + 14);
+    g.strokeStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.moveTo(x, pt); g.lineTo(x, pt + h); g.stroke(); }
+  g.fillStyle = '#8b98a5'; g.font = '11px sans-serif'; g.fillText('Distanz NM ab START', pl + w / 2, pt + h + 28);
+  // Hindernisse
+  for (const { o, f, top } of obsL){
+    const x = pl + f * w; g.strokeStyle = o.ntm ? '#ff7a00' : o.h >= 100 ? '#ffd400' : '#ff2a2a'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x, Y(top - o.h / FT)); g.lineTo(x, Y(top)); g.stroke();
+    g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(x - 5, Y(top) - 2); g.lineTo(x + 5, Y(top) - 2); g.lineTo(x, Y(top) - 9); g.closePath(); g.fill();
   }
-  // Verkehr nahe der Linie (1.5 NM)
+  // Verkehr in 1.5 NM Korridor
   for (const a of traffic.values()){
     if (a.alt === null) continue;
     const p = trfPos(a);
-    if (distSeg(p[0], p[1], A[0], A[1], B[0], B[1]) > 1.5 * NM) continue;
-    const [dd] = distBrg(A[0], A[1], p[0], p[1]), x = pl + Math.min(1, dd / D) * w, y = Y(a.alt);
-    g.fillStyle = a.threat >= 2 ? '#ff3030' : a.threat ? '#ffb400' : '#2fd3ff';
-    g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
-    g.font = '700 11px ui-monospace,monospace'; g.fillText(((a.d.flight || a.d.hex || '').trim()), x + 7, y + 4); g.font = '11px ui-monospace,monospace';
+    if (distSeg(p[0], p[1], d.A[0], d.A[1], d.B[0], d.B[1]) > 1.5 * NM) continue;
+    const x = pl + Math.min(1, distBrg(d.A[0], d.A[1], p[0], p[1])[0] / D) * w, y = Y(a.alt);
+    const c = a.threat >= 2 ? '#ff3030' : a.threat ? '#ffb400' : '#2fd3ff';
+    g.fillStyle = c; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke();
+    txtBox(((a.d.flight || a.d.hex || '').trim()) + ' ' + Math.round(a.alt / 100) * 100, x + 9, y + 4, 'rgba(0,0,0,.65)', c, '700 11px ui-monospace,monospace');
   }
-  // Eigenes Flugzeug + Vorausschau
-  if (own.valid && prof.mode !== 'thru'){
-    const y0 = Y(ownFt), sec = own.gs > 5 ? D / (own.gs / 1.94384) : 0;
-    if (prof.mode === 'trk' && sec){
-      g.strokeStyle = '#ff4fd8'; g.lineWidth = 2; g.setLineDash([6, 5]);
-      g.beginPath(); g.moveTo(X(0), y0); g.lineTo(X(N - 1), Y(ownFt + own.vs * sec / 60)); g.stroke(); g.setLineDash([]);
+  // Durch-Punkt-Modus: gewählter Punkt in der Mitte
+  if (prof.mode === 'thru'){ g.strokeStyle = PCOL.line; g.setLineDash([4, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(X((N - 1) / 2), pt); g.lineTo(X((N - 1) / 2), pt + h); g.stroke(); g.setLineDash([]);
+    txtBox('GEWÄHLTER PUNKT', X((N - 1) / 2), pt + 14, PCOL.line, '#000', '700 11px sans-serif', 'center'); }
+  // Eigenes Flugzeug
+  if (path){
+    g.strokeStyle = PCOL.own; g.lineWidth = 2.5; g.setLineDash(prof.mode === 'trk' ? [8, 5] : [2, 4]);
+    g.beginPath(); path.forEach((f, i) => i ? g.lineTo(X(i), Y(f)) : g.moveTo(X(i), Y(f))); g.stroke(); g.setLineDash([]);
+    const y0 = Y(ownFt);
+    g.fillStyle = PCOL.own; g.beginPath(); g.moveTo(X(0) + 16, y0); g.lineTo(X(0) - 2, y0 - 9); g.lineTo(X(0) + 2, y0); g.lineTo(X(0) - 2, y0 + 9); g.closePath(); g.fill();
+    txtBox(`DU ${Math.round(ownFt / 10) * 10} ft`, X(0) + 20, y0 + 4, PCOL.own, '#000', '700 12px sans-serif');
+    if (minClr){
+      const x = X(minClr.i), bad = minClr.c < 1000;
+      g.strokeStyle = bad ? '#ff3030' : '#3ddc84'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, Y(path[minClr.i])); g.lineTo(x, Y(tFt[minClr.i])); g.stroke();
+      txtBox(`min. ${Math.round(minClr.c / 10) * 10} ft über Gelände`, Math.min(Math.max(x + 6, X(0) + 110), W - pr - 175), Math.max(Y(path[minClr.i]) - 10, pt + 30), bad ? '#ff3030' : 'rgba(0,0,0,.7)', bad ? '#fff' : '#3ddc84', '700 11px sans-serif');
     }
-    g.fillStyle = '#ff4fd8'; g.beginPath(); g.moveTo(X(0) + 12, y0); g.lineTo(X(0) - 2, y0 - 7); g.lineTo(X(0) - 2, y0 + 7); g.closePath(); g.fill();
   }
-  const ttl = { trk: 'entlang Kurs ' + pad3(own.trk), to: 'zum gewählten Punkt ' + pad3(brg) + '°', thru: 'durch gewählten Punkt ' + pad3(brg) + '°' }[prof.mode];
-  $('profT').textContent = 'Vertikalprofil ' + ttl;
-  $('profS').textContent = `${(D / NM).toFixed(1)} NM · max. Gelände ${Math.round(Math.max(...tFt) / 10) * 10} ft`;
+  // Start/Ende
+  g.textAlign = 'left';
+  txtBox(prof.mode === 'thru' ? 'START' : 'START · DU', pl + 2, pt + h - 6, PCOL.line, '#000', '700 11px sans-serif');
+  txtBox(prof.mode === 'to' ? 'ZIEL' : 'ENDE', W - pr - 2, pt + h - 6, PCOL.line, '#000', '700 11px sans-serif', 'right');
+  // Cursor + Ablesung
+  if (prof.hi != null){
+    const i = prof.hi, x = X(i), gnd = tFt[i];
+    g.strokeStyle = '#ffeb3b'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, pt); g.lineTo(x, pt + h); g.stroke();
+    const lines = [`${(i / (N - 1) * D / NM).toFixed(1)} NM · Gelände ${Math.round(gnd / 10) * 10} ft`];
+    if (path) lines.push(`Deine Höhe dort: ${Math.round(path[i] / 10) * 10} ft (${Math.round((path[i] - gnd) / 10) * 10} ft AGL)`);
+    for (const { s, ins } of vis) if (ins[i]) lines.push(`${s.state === 'active' ? 'AKTIV ' : s.state === 'inactive' ? 'inaktiv ' : ''}${s.cls ? s.cls + ' ' : ''}${s.name || s.kind}: ${s.loTxt} – ${s.upTxt}`);
+    if (lines.length === (path ? 2 : 1)) lines.push('Kein erfasster Luftraum (E/G)');
+    g.font = '12px sans-serif';
+    const bw = Math.min(W - pl - pr, Math.max(...lines.map(l => g.measureText(l).width)) + 14), bh = lines.length * 16 + 8;
+    const bx = x + bw + 10 > W - pr ? x - bw - 10 : x + 10;
+    g.fillStyle = 'rgba(0,0,0,.85)'; g.fillRect(bx, pt + 4, bw, bh); g.strokeStyle = '#ffeb3b'; g.lineWidth = 1; g.strokeRect(bx, pt + 4, bw, bh);
+    lines.forEach((l, k) => { g.fillStyle = k ? '#e6edf3' : '#ffeb3b'; g.font = k ? '12px sans-serif' : '700 12px sans-serif'; g.fillText(l, bx + 7, pt + 20 + k * 16); });
+  }
+  const ttl = { trk: `Vor dir entlang Kurs ${pad3(d.brg)}°`, to: `Von dir zum gewählten Punkt (${pad3(d.brg)}°)`, thru: `Schnitt durch den gewählten Punkt (${pad3(d.brg)}°)` }[prof.mode];
+  $('profT').textContent = 'Vertikalprofil – ' + ttl;
+  $('profS').textContent = `${(D / NM).toFixed(1)} NM · höchstes Gelände ${Math.round(tMax / 10) * 10} ft · Profil antippen für Werte`;
 }
-if (window.ResizeObserver) new ResizeObserver(() => drawProfile()).observe(profC);
-setInterval(() => { if (prof && prof.mode !== 'thru') drawProfile(); }, 2000);
+function profPick(ev){
+  if (!prof || !prof.data) return;
+  const r = profC.getBoundingClientRect(), pl = 62, w = r.width - 62 - 14;
+  const f = (ev.clientX - r.left - pl) / w;
+  if (f < 0 || f > 1){ prof.hi = null; profCur.show = false; renderProfile(); return; }
+  prof.hi = Math.round(f * (prof.data.N - 1)); profCur.show = true; renderProfile();
+}
+profC.addEventListener('pointerdown', profPick);
+profC.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) profPick(e); });
+if (window.ResizeObserver) new ResizeObserver(() => renderProfile()).observe(profC);
+setInterval(() => { if (prof && prof.mode !== 'thru') computeProfile(); }, 2000);
 
 // ---------- Quellen: GPS / Demo ----------
 let src = 'off', gpsWatch = null, demoT = 0, lastFrame = 0, prevFix = null;
@@ -1196,6 +1836,8 @@ function setSrc(k){
   if (k === 'demo'){ demoT = 0; trail.length = 0; }
   if (k === 'off'){ own.valid = false; ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = false; $('alerts').innerHTML = ''; }
 }
+$('ownType').value = ownKind;
+$('ownType').onchange = e => { ownKind = e.target.value; CFG.ownType = ownKind; saveCfg(); ownEnt.model.uri = MODELS[ownKind]; };
 $('srcGps').onclick = () => setSrc('gps'); $('srcDemo').onclick = () => setSrc('demo'); $('srcOff').onclick = () => setSrc('off');
 
 const ROUTE = [ // lon, lat, ft AMSL – Bern-Belp – Emmental – Zürich TMA – Zug – Brünig – Thun – Bern
@@ -1570,7 +2212,7 @@ async function downloadAll(){
     $('offSt').textContent = 'Lufträume …';
     await loadSpaces();
     const sp = await dataGet('spaces');
-    $('offSt').textContent = 'NOTAM & DABS …'; await loadNotams(); await loadDabs();
+    $('offSt').textContent = 'NOTAM, DABS, open flightmaps …'; await loadNotams(); await loadDabs(); await loadOfm(true); await loadAds();
     const ob = await downloadObstacles();
     if (ob.err) errs.push(ob.err + ' Hindernis-Gebiete');
     if (dl.abort) throw new Error('abgebrochen');

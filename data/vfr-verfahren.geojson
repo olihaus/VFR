@@ -1,0 +1,6 @@
+{
+  "type": "FeatureCollection",
+  "name": "VFR-Verfahren Schweiz – aus AIP/VFR-Manual (VAC) übertragen",
+  "_hinweis": "Nur Daten aus dem gültigen VFR-Manual / AIP AD 2 eintragen. Pro Objekt: typ = Platzvolte | Anflug | Abflug | Route | Meldepunkt; icao; name; alt = Höhe ft AMSL; quelle = z. B. 'VFR Manual LSZB AD 2 VAC, AIRAC 01/27'. Geometrie: LineString (Weg in Flugrichtung), Polygon (geschlossene Volte) oder Point (Meldepunkt), Koordinaten [lon, lat].",
+  "features": []
+}

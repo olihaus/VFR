@@ -1,5 +1,5 @@
 // Swiss 3D Moving Map – Service Worker (Offline-Betrieb)
-const V = 'v4.2';
+const V = 'v4.6';
 const SHELL = 'smm-shell-' + V, TILES = 'smm-tiles', DATA = 'smm-data';
 const TILE_HOSTS = ['wmts.geo.admin.ch', '3d.geo.admin.ch'];
 const strip = u => { const x = new URL(u); return x.origin + x.pathname; };
@@ -12,7 +12,7 @@ function fetchT(req, ms){
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(SHELL);
   const list = await (await fetch('cesium-files.json', { cache: 'no-cache' })).json();
-  await c.addAll(['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', ...list.map(f => 'cesium/' + f)]);
+  await c.addAll(['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'lib/pdf.min.js', 'models/light.glb', 'models/jet.glb', 'models/heli.glb', 'models/glider.glb', 'lib/pdf.worker.min.js', ...list.map(f => 'cesium/' + f)]);
   await self.skipWaiting();
 })()));
 
