@@ -21,8 +21,8 @@ button,select{background:#1f2933;border:1px solid #33414e;border-radius:8px;padd
 input[type=text]{background:#0b1016;border:1px solid #33414e;border-radius:8px;padding:8px;width:100%;font-size:16px}
 button.on{background:var(--acc);color:#001018;border-color:var(--acc);font-weight:600}
 #hud{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;gap:2px;justify-content:center;pointer-events:none;padding:8px}
-.cell{background:var(--panel);padding:6px 12px;min-width:84px;text-align:center;border-radius:6px}
-.cell b{display:block;font:600 22px/1.1 ui-monospace,Menlo,monospace;color:var(--acc)}
+.cell{background:var(--panel);padding:6px 12px;min-width:92px;text-align:center;border-radius:6px;border:1px solid #2b3946}
+.cell b{display:block;font:700 26px/1.1 ui-monospace,Menlo,monospace;color:var(--acc)}
 .cell span{font-size:11px;color:var(--mut)}
 b.low{color:var(--red)!important}
 #alerts{position:absolute;top:calc(66px + env(safe-area-inset-top,0));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;pointer-events:none;width:min(560px,calc(100% - 20px))}
@@ -47,7 +47,12 @@ select{width:100%}
 .val{float:right;color:var(--acc);font-family:ui-monospace,monospace}
 #toggle{position:absolute;top:calc(14px + env(safe-area-inset-top,0));right:10px;z-index:5}
 .st{font-size:12px;color:var(--mut)}
-#info{position:absolute;display:none;background:var(--panel);border:1px solid #33414e;border-radius:8px;padding:10px 12px;font-size:13px;max-width:300px}
+#info{position:absolute;display:none;background:var(--panel);border:1px solid #4a5a6a;border-radius:10px;padding:10px 12px;font-size:14px;max-width:340px;max-height:60vh;overflow:auto;z-index:7;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#info .grp{margin-top:8px}#info .grp button{font-weight:600}
+#info .hint{color:var(--mut);font-size:11px;margin-top:6px}
+#prof{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0));height:min(40vh,340px);background:rgba(10,14,20,.94);border:1px solid #4a5a6a;border-radius:10px;display:none;flex-direction:column;z-index:6}
+#prof .ph{display:flex;gap:10px;align-items:center;padding:6px 10px}#prof .ph b{color:var(--acc)}#prof .ph .st{flex:1}
+#prof canvas{flex:1;width:100%;min-height:0;display:block}
 #info b{color:var(--acc)}
 #info hr{border:0;border-top:1px solid #33414e}
 .warn{color:var(--warn);font-size:11px}
@@ -168,6 +173,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
 </div>
 
 <div id="info"></div>
+<div id="prof"><div class="ph"><b id="profT">Vertikalprofil</b><span class="st" id="profS"></span><button id="profX">✕ Schliessen</button></div><canvas id="profC"></canvas></div>
 <div id="asp"><h4>Lufträume</h4><div class="row">Position wählen (GPS oder Demo-Flug), um Luftraum-Info zu sehen.</div></div>
 
 <script>window.CESIUM_BASE_URL='./cesium/';</script>
@@ -193,7 +199,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // ---------- Einstellungen ----------
 const own = { lon: null, lat: null, altM: null, trk: 0, gs: 0, vs: 0, valid: false, gndM: undefined };
-let CFG = {};
+let CFG = {}, dabs = null;
 try { CFG = JSON.parse(localStorage.getItem('smm.v2') || '{}'); } catch(e) {}
 const saveCfg = () => { try { localStorage.setItem('smm.v2', JSON.stringify(CFG)); } catch(e) {} };
 
@@ -225,6 +231,7 @@ const L = {
   img: IL.addImageryProvider(wmts('ch.swisstopo.swissimage', 'jpeg', 18)),
   icao: IL.addImageryProvider(wmts('ch.bazl.luftfahrtkarten-icao', 'png', OFF ? CFG.offMeta.icao : 13))
 };
+L.icao.contrast = 1.12; L.icao.saturation = 1.1;
 function setBg(k){
   L.lk.show = k !== 'img'; L.img.show = k === 'img'; L.icao.show = k === 'icao';
   $('bgIcao').classList.toggle('on', k === 'icao'); $('bgLk').classList.toggle('on', k === 'lk'); $('bgImg').classList.toggle('on', k === 'img');
@@ -428,12 +435,27 @@ async function loadOpenAIP(key){
 }
 
 // ---------- Lufträume darstellen ----------
-let spaces = [], opacity = (CFG.op ?? 22) / 100, capFt = CFG.cap ?? 15000, showLabels = CFG.lbl ?? true;
+let spaces = [], opacity = (CFG.op ?? 30) / 100, capFt = CFG.cap ?? 15000, showLabels = CFG.lbl ?? true;
 function clearSpaces(){ for (const s of spaces) for (const e of s.ent) viewer.entities.remove(e); spaces = []; }
 function centroid(r){ let x = 0, y = 0; for (const c of r){ x += c[0]; y += c[1]; } return [x / r.length, y / r.length]; }
 
+const SUA = new Set(['R', 'DNG', 'TRA', 'P']);
+// Status von LS-R/LS-D/TRA: aktiv (DABS/NOTAM oder permanent), inaktiv (laut geladenem DABS), unbekannt (kein DABS)
+function stateOf(s){
+  if (!SUA.has(s.cat)) return '';
+  if (s.cat === 'P' || s.dabsAct) return 'active';
+  if (s.src === 'SHV' && !s.dabs && !s.hx) return 'active';
+  if (!dabs) return 'unknown';
+  return s.src === 'SHV' ? 'inactive' : 'unknown';
+}
+function alphaOf(s){
+  if (s.state === 'active') return Math.min(0.6, Math.max(0.4, opacity * 2));
+  if (s.state === 'inactive') return 0.04;
+  return s.inactive ? opacity * 0.4 : opacity;
+}
 function buildSpace(s){
-  s.cat = catOf(s); s.ent = [];
+  s.cat = catOf(s); s.ent = []; s.state = stateOf(s);
+  const ina = s.state === 'inactive', act = s.state === 'active';
   s.loTxt = limTxt(s.lo) + (s.lo.alt2 ? ' / ' + s.lo.alt2 : '');
   s.upTxt = limTxt(s.up) + (s.up.alt2 ? ' / ' + s.up.alt2 : '');
   const col = C.Color.fromCssColorString(CATS[s.cat].col);
@@ -445,28 +467,31 @@ function buildSpace(s){
     const holes = p.rings.slice(1).map(h => new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(h.flat())));
     const e = viewer.entities.add({ polygon: {
       hierarchy: new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(outer.flat()), holes),
-      height: lo, extrudedHeight: up, material: col.withAlpha(s.inactive ? opacity * 0.4 : opacity),
+      height: lo, extrudedHeight: up, material: col.withAlpha(alphaOf(s)),
       outline: false, arcType: C.ArcType.RHUMB } });
     e._space = s; s.ent.push(e);
     const ring = outer.concat([outer[0]]);
     const top = viewer.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights(ring.map(c => [c[0], c[1], up]).flat()),
-      width: 2, material: col.withAlpha(0.95), arcType: C.ArcType.NONE } });
+      width: act ? 4.5 : ina ? 1.5 : 3,
+      material: ina ? new C.PolylineDashMaterialProperty({ color: col.withAlpha(0.45), dashLength: 10 }) : col.withAlpha(1), arcType: C.ArcType.NONE } });
     top._space = s; s.ent.push(top);
-    if (s.lo.ref !== 'GND'){
+    if (s.lo.ref !== 'GND' && !ina){
       const bot = viewer.entities.add({ polyline: { positions: C.Cartesian3.fromDegreesArrayHeights(ring.map(c => [c[0], c[1], lo]).flat()),
-        width: 2, material: new C.PolylineDashMaterialProperty({ color: col.withAlpha(0.95), dashLength: 14 }), arcType: C.ArcType.NONE } });
+        width: act ? 3.5 : 2.5, material: new C.PolylineDashMaterialProperty({ color: col.withAlpha(1), dashLength: 14 }), arcType: C.ArcType.NONE } });
       bot._space = s; s.ent.push(bot);
     }
   }
   if (big){
     const [cx, cy] = centroid(big);
     const lh = Math.min(lo < 0 ? (s.gndM ?? 600) + 300 : lo + 150, up);
-    const head = (s.dabsAct ? '▲ AKTIV (DABS) · ' : '') + (s.cls ? s.cls + ' · ' : '') + (s.name || s.kind) + (s.hx ? ' (HX)' : '') + (s.timeTxt ? '\n' + s.timeTxt : '');
+    const pre = act ? '▲ AKTIV' + (s.dabsAct ? ' (DABS)' : '') + ' · ' : ina ? 'inaktiv · ' : s.state === 'unknown' ? '? Status offen (DABS fehlt) · ' : '';
+    const head = pre + (s.cls ? s.cls + ' · ' : '') + (s.name || s.kind) + (s.hx ? ' (HX)' : '') + (s.timeTxt ? '\n' + s.timeTxt : '');
     const lab = viewer.entities.add({ position: C.Cartesian3.fromDegrees(cx, cy, lh), label: {
-      text: head + '\n' + s.loTxt + ' – ' + s.upTxt, font: '600 13px sans-serif', fillColor: C.Color.WHITE,
-      outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE,
-      showBackground: true, backgroundColor: col.withAlpha(0.55), horizontalOrigin: C.HorizontalOrigin.CENTER,
-      distanceDisplayCondition: new C.DistanceDisplayCondition(0, 45000), scaleByDistance: new C.NearFarScalar(2000, 1, 45000, 0.6),
+      text: head + '\n' + s.loTxt + ' – ' + s.upTxt, font: ina ? '500 12px sans-serif' : '700 14px sans-serif',
+      fillColor: ina ? C.Color.fromCssColorString('#b8c2cc') : C.Color.WHITE,
+      outlineColor: C.Color.BLACK, outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true,
+      backgroundColor: ina ? C.Color.BLACK.withAlpha(0.35) : col.withAlpha(act ? 0.92 : 0.75), horizontalOrigin: C.HorizontalOrigin.CENTER,
+      distanceDisplayCondition: new C.DistanceDisplayCondition(0, ina ? 18000 : 50000), scaleByDistance: new C.NearFarScalar(2000, 1, 50000, 0.65),
       disableDepthTestDistance: 3000 } });
     lab._space = s; lab._isLabel = true; s.ent.push(lab);
     s.cx = cx; s.cy = cy;
@@ -478,7 +503,7 @@ function refreshSpaces(){
     counts[s.cat] = (counts[s.cat] || 0) + 1;
     const loFt = limFt(s.lo, 0, false);
     const vis = CATS[s.cat].on && loFt <= capFt;
-    const col = C.Color.fromCssColorString(CATS[s.cat].col).withAlpha(s.dabsAct ? Math.min(0.65, opacity * 2.2) : s.inactive ? opacity * 0.4 : opacity);
+    const col = C.Color.fromCssColorString(CATS[s.cat].col).withAlpha(alphaOf(s));
     for (const e of s.ent){
       e.show = vis && (!e._isLabel || showLabels);
       if (e.polygon) e.polygon.material = col;
@@ -562,10 +587,10 @@ function addObsGraphics(o){
   for (const part of o.geom){
     const top = part.map(c => [c[0], c[1], (c[2] ?? o.top) + GEOID]);
     if (o.kind === 'line' && top.length > 1)
-      obsLines.add({ positions: C.Cartesian3.fromDegreesArrayHeights(top.flat()), width: 2, material: mat, id: o });
+      obsLines.add({ positions: C.Cartesian3.fromDegreesArrayHeights(top.flat()), width: 3, material: mat, id: o });
     for (const c of (o.kind === 'line' ? [top[0], top[top.length - 1]] : top)){
-      obsLines.add({ positions: C.Cartesian3.fromDegreesArrayHeights([c[0], c[1], c[2] - o.h, c[0], c[1], c[2]]), width: o.kind === 'line' ? 1.5 : 3, material: mat, id: o });
-      if (o.kind !== 'line') obsPts.add({ position: C.Cartesian3.fromDegrees(c[0], c[1], c[2]), color: col, pixelSize: 8, outlineColor: C.Color.BLACK, outlineWidth: 1.5, id: o });
+      obsLines.add({ positions: C.Cartesian3.fromDegreesArrayHeights([c[0], c[1], c[2] - o.h, c[0], c[1], c[2]]), width: o.kind === 'line' ? 2 : 4, material: mat, id: o });
+      if (o.kind !== 'line') obsPts.add({ position: C.Cartesian3.fromDegrees(c[0], c[1], c[2]), color: col, pixelSize: 11, outlineColor: C.Color.BLACK, outlineWidth: 2, id: o });
     }
     if (o.h >= 60 || o.ntm){
       const c = top[0];
@@ -665,7 +690,7 @@ $('obsR').oninput = e => { obsR = Number(e.target.value); $('obsRV').textContent
 // ---------- ADS-B-Verkehr ----------
 const traffic = new Map();      // hex -> {d, t, ent}
 const planeSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 3 L27 18 L44 27 L44 31 L27 26 L26 38 L32 42 L32 45 L24 43 L16 45 L16 42 L22 38 L21 26 L4 31 L4 27 L21 18 Z" fill="#fff" stroke="#000" stroke-width="2"/></svg>');
-let trfOn = CFG.trfOn ?? false, trfTimer = null, trfBusy = false;
+let trfOn = CFG.trfOn ?? true, trfTimer = null, trfBusy = false;
 const PROV = {
   lol:  (la, lo, r) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${r}`,
   fi:   (la, lo, r) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`,
@@ -720,20 +745,32 @@ async function pollTraffic(){
         a = { d, t: now };
         a.ent = viewer.entities.add({
           position: new C.CallbackProperty(() => { const p = trfPos(a); return C.Cartesian3.fromDegrees(p[0], p[1], p[2]); }, false),
-          billboard: { image: planeSvg, width: 30, height: 30, alignedAxis: C.Cartesian3.UNIT_Z,
+          billboard: { image: planeSvg, width: 40, height: 40, alignedAxis: C.Cartesian3.UNIT_Z,
             rotation: new C.CallbackProperty(() => -C.Math.toRadians(a.d.track || 0), false),
             color: new C.CallbackProperty(() => a.col || C.Color.CYAN, false), disableDepthTestDistance: Number.POSITIVE_INFINITY },
-          label: { text: new C.CallbackProperty(() => a.txt || '', false), font: '600 12px ui-monospace,monospace',
+          label: { text: new C.CallbackProperty(() => a.txt || '', false), font: '700 14px ui-monospace,monospace', showBackground: true,
+            backgroundColor: C.Color.BLACK.withAlpha(0.55),
             fillColor: new C.CallbackProperty(() => a.col || C.Color.CYAN, false), outlineColor: C.Color.BLACK, outlineWidth: 3,
-            style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, 26), disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, 34), disableDepthTestDistance: Number.POSITIVE_INFINITY,
             distanceDisplayCondition: new C.DistanceDisplayCondition(0, 150000) }
         });
         a.ent._trf = a;
+        // Geschwindigkeitsvektor (60 s voraus)
+        a.vec = viewer.entities.add({ polyline: { width: 3, arcType: C.ArcType.NONE,
+          material: new C.ColorMaterialProperty(new C.CallbackProperty(() => (a.col || C.Color.CYAN).withAlpha(0.9), false)),
+          positions: new C.CallbackProperty(() => { const p = trfPos(a), d = a.d;
+            if (!d.gs || d.track == null) return [];
+            const [x, y] = move(p[0], p[1], d.track, d.gs / 1.94384 * 60), vs = d.baro_rate ?? d.geom_rate ?? 0;
+            return [C.Cartesian3.fromDegrees(p[0], p[1], p[2]), C.Cartesian3.fromDegrees(x, y, p[2] + vs * FT)]; }, false) } });
+        // Linie zum engsten Annäherungspunkt (nur bei Konflikt)
+        a.cpaEnt = viewer.entities.add({ polyline: { width: 3, arcType: C.ArcType.NONE,
+          material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString('#ff3030'), dashLength: 12 }),
+          positions: new C.CallbackProperty(() => a.cpaLine || [], false) } });
         traffic.set(hex, a);
       }
       a.d = d; a.t = now; a.alt = trfAltFt(d);
     }
-    for (const [hex, a] of traffic) if (!seen.has(hex) && now - a.t > 60000){ viewer.entities.remove(a.ent); traffic.delete(hex); }
+    for (const [hex, a] of traffic) if (!seen.has(hex) && now - a.t > 60000){ removeTrf(a); traffic.delete(hex); }
     styleTraffic();
     $('trfSt').textContent = `${seen.size} Flugzeuge in ${r} NM (${prov}, ${how}) · ${new Date().toLocaleTimeString('de-CH')}`;
   } catch(e){
@@ -741,18 +778,42 @@ async function pollTraffic(){
   }
   trfBusy = false;
 }
+function removeTrf(a){ for (const e of [a.ent, a.vec, a.cpaEnt]) if (e) viewer.entities.remove(e); }
+// Engste Annäherung (CPA) bei gleichbleibendem Kurs, Speed und Vertikalrate
+function cpaOf(a, look){
+  const p = trfPos(a), d = a.d, kx = 111320 * Math.cos(C.Math.toRadians(own.lat));
+  const rx = (p[0] - own.lon) * kx, ry = (p[1] - own.lat) * 111320;
+  const os = own.gs / 1.94384, ts = (d.gs || 0) / 1.94384;
+  const ovx = os * Math.sin(C.Math.toRadians(own.trk)), ovy = os * Math.cos(C.Math.toRadians(own.trk));
+  const tvx = ts * Math.sin(C.Math.toRadians(d.track || 0)), tvy = ts * Math.cos(C.Math.toRadians(d.track || 0));
+  const vx = tvx - ovx, vy = tvy - ovy, v2 = vx * vx + vy * vy;
+  const t = Math.max(0, Math.min(look, v2 > 0.01 ? -(rx * vx + ry * vy) / v2 : 0));
+  const ownFt = (own.altM - GEOID) / FT, tvs = d.baro_rate ?? d.geom_rate ?? 0;
+  const vd = (a.alt + tvs * t / 60) - (ownFt + own.vs * t / 60);
+  const ox = own.lon + ovx * t / kx, oy = own.lat + ovy * t / 111320, tx = p[0] + tvx * t / kx, ty = p[1] + tvy * t / 111320;
+  return { t, hd: Math.hypot(rx + vx * t, ry + vy * t), vd,
+    line: [C.Cartesian3.fromDegrees(ox, oy, own.altM + own.vs * FT * t / 60), C.Cartesian3.fromDegrees(tx, ty, p[2] + tvs * FT * t / 60)] };
+}
 function styleTraffic(){
-  const ownFt = own.valid ? (own.altM - GEOID) / FT : null;
+  const ownFt = own.valid ? (own.altM - GEOID) / FT : null, look = Math.max(Number($('look').value), 60);
   for (const a of traffic.values()){
     const d = a.d, cs = (d.flight || d.r || d.hex || '').trim();
     let rel = '', col = C.Color.CYAN;
+    a.threat = 0; a.cpa = null; a.cpaLine = null;
     if (ownFt !== null && a.alt !== null){
       const da = a.alt - ownFt, p = trfPos(a), [dist] = distBrg(own.lon, own.lat, p[0], p[1]);
       const vs = d.baro_rate ?? d.geom_rate ?? 0;
       rel = (da >= 0 ? '+' : '−') + pad3(Math.abs(da) / 100).replace(/^0/, '') + (vs > 500 ? '↑' : vs < -500 ? '↓' : '');
       a.dist = dist; a.da = da;
-      col = dist < 3 * NM && Math.abs(da) < 1000 ? C.Color.fromCssColorString('#ff3030')
-          : dist < 6 * NM && Math.abs(da) < 2500 ? C.Color.fromCssColorString('#ffb400') : C.Color.CYAN;
+      if (dist < 25 * NM){
+        const c = cpaOf(a, look); a.cpa = c;
+        if ((c.t <= 60 && c.hd < 0.5 * NM && Math.abs(c.vd) < 500) || (dist < 1 * NM && Math.abs(da) < 500)) a.threat = 3;
+        else if (c.t <= 90 && c.hd < 1 * NM && Math.abs(c.vd) < 700) a.threat = 2;
+        else if ((c.hd < 2 * NM && Math.abs(c.vd) < 1200) || (dist < 3 * NM && Math.abs(da) < 1000)) a.threat = 1;
+        if (a.threat >= 2) a.cpaLine = c.line;
+      }
+      col = a.threat >= 2 ? C.Color.fromCssColorString('#ff3030') : a.threat === 1 ? C.Color.fromCssColorString('#ffb400')
+          : dist < 6 * NM && Math.abs(da) < 2500 ? C.Color.WHITE : C.Color.CYAN;
     }
     const alt = a.alt === null ? '' : a.alt >= 10000 ? 'FL' + pad3(a.alt / 100) : Math.round(a.alt / 100) * 100 + 'ft';
     a.txt = cs + (d.t ? ' ' + d.t : '') + '\n' + (rel || alt);
@@ -763,7 +824,7 @@ function setTrf(on){
   trfOn = on; CFG.trfOn = on; saveCfg(); $('trfOn').checked = on;
   clearInterval(trfTimer); trfTimer = null;
   if (on){ pollTraffic(); trfTimer = setInterval(pollTraffic, 5000); }
-  else { for (const a of traffic.values()) viewer.entities.remove(a.ent); traffic.clear(); $('trfSt').textContent = 'Aus'; }
+  else { for (const a of traffic.values()) removeTrf(a); traffic.clear(); $('trfSt').textContent = 'Aus'; }
 }
 $('trfProv').value = CFG.trfProv || 'lol';
 $('trfProv').onchange = e => { CFG.trfProv = e.target.value; saveCfg(); pollTraffic(); };
@@ -779,7 +840,7 @@ const trail = [];
 const arrowSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M32 4 L38 26 L60 36 L60 41 L38 36 L36 52 L44 58 L44 61 L32 58 L20 61 L20 58 L28 52 L26 36 L4 41 L4 36 L26 26 Z" fill="#ff4fd8" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>');
 const ownPos = () => own.valid ? C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM) : undefined;
 const ownEnt = viewer.entities.add({ show: false, position: new C.CallbackProperty(ownPos, false),
-  billboard: { image: arrowSvg, width: 44, height: 44, alignedAxis: C.Cartesian3.UNIT_Z,
+  billboard: { image: arrowSvg, width: 54, height: 54, alignedAxis: C.Cartesian3.UNIT_Z,
     rotation: new C.CallbackProperty(() => -C.Math.toRadians(own.trk), false), disableDepthTestDistance: Number.POSITIVE_INFINITY } });
 const dropLine = viewer.entities.add({ show: false, polyline: { width: 1.5, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.7),
   positions: new C.CallbackProperty(() => own.valid ? [ownPos(), C.Cartesian3.fromDegrees(own.lon, own.lat, own.gndM ?? 0)] : [], false) } });
@@ -833,7 +894,7 @@ function beep(hi){
 $('beep').onchange = e => { if (e.target.checked && !audioCtx){ try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(err){} } };
 
 const row = (s, extra) => `<div class="row"><span class="tag" style="background:${CATS[s.cat].col}">${esc(s.cls || s.cat)}</span>` +
-  `<span>${esc(s.name || s.kind)}${s.hx ? ' <small>(HX)</small>' : ''}</span><span class="lim">${esc(s.loTxt)} – ${esc(s.upTxt)}${extra || ''}</span></div>`;
+  `<span>${s.state === 'active' ? '<b style="color:#ff5c7a">AKTIV</b> ' : s.state === 'inactive' ? '<small>inaktiv</small> ' : ''}${esc(s.name || s.kind)}${s.hx ? ' <small>(HX)</small>' : ''}</span><span class="lim">${esc(s.loTxt)} – ${esc(s.upTxt)}${extra || ''}</span></div>`;
 const fmtT = t => t < 60 ? Math.round(t) + ' s' : Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0') + ' min';
 
 function situation(){
@@ -852,7 +913,7 @@ function situation(){
       else if (altFt < lo) above.push({ s, d: lo - altFt });
       else below.push({ s, d: altFt - up });
     }
-    if (!$('wOn').checked || !CATS[s.cat].warn || s.inactive) continue;
+    if (!$('wOn').checked || !CATS[s.cat].warn || s.inactive || s.state === 'inactive') continue;
     const isIn = lat && altFt >= lo && altFt <= up;
     if (isIn) continue;
     // vertikal: knapp unter der Untergrenze und steigend
@@ -864,7 +925,7 @@ function situation(){
       const [x, y] = move(own.lon, own.lat, own.trk, own.gs / 1.94384 * t);
       const a = altFt + own.vs * t / 60;
       if (a >= lo && a <= up && inSpace(s, x, y)){
-        const red = s.cat === 'NTM' || s.dabsAct || s.cat === 'R' || s.cat === 'P' || s.cat === 'DNG' || s.cat === 'TRA' || s.cat === 'C' || s.cat === 'D' || s.cat === 'CTR' || s.cat === 'TMA' || s.cat === 'CTA';
+        const red = s.cat === 'NTM' || s.state === 'active' || s.cat === 'R' || s.cat === 'P' || s.cat === 'DNG' || s.cat === 'TRA' || s.cat === 'C' || s.cat === 'D' || s.cat === 'CTR' || s.cat === 'TMA' || s.cat === 'CTA';
         alerts.push({ lvl: red ? 'r' : 'a', t: `${s.cls || CATS[s.cat].n.split(' ')[0]} · ${s.name} in ${fmtT(t)}`, s: `${s.loTxt} – ${s.upTxt}`, p: red ? 1 : 2, tt: t });
         break;
       }
@@ -891,13 +952,15 @@ function situation(){
   }
   // Verkehr
   if ($('wTrf').checked && trfOn){
-    for (const a of traffic.values()){
-      if (a.dist === undefined || a.dist > 3 * NM || Math.abs(a.da) > 1000) continue;
+    const thr = [...traffic.values()].filter(a => a.threat).sort((x, y) => y.threat - x.threat || x.cpa.t - y.cpa.t);
+    for (const a of thr.slice(0, 2)){
       const p = trfPos(a), [, brg] = distBrg(own.lon, own.lat, p[0], p[1]);
-      const clock = Math.round(((brg - own.trk + 360) % 360) / 30) || 12;
-      alerts.push({ lvl: a.dist < 1.5 * NM && Math.abs(a.da) < 600 ? 'r' : 'a', p: 1,
-        t: `VERKEHR ${clock} Uhr, ${(a.dist / NM).toFixed(1)} NM, ${a.da >= 0 ? '+' : '−'}${Math.round(Math.abs(a.da) / 100) * 100} ft`,
-        s: (a.d.flight || a.d.hex || '').trim() });
+      const clock = Math.round(((brg - own.trk + 360) % 360) / 30) || 12, c = a.cpa;
+      const vd = `${c.vd >= 0 ? '+' : '−'}${Math.round(Math.abs(c.vd) / 100) * 100} ft`;
+      alerts.push({ lvl: a.threat >= 2 ? 'r' : 'a', p: a.threat >= 2 ? -1 : 1,
+        t: (a.threat === 3 ? 'VERKEHR – KONFLIKT ' : a.threat === 2 ? 'VERKEHR – ANNÄHERUNG ' : 'VERKEHR ') +
+           `${clock} Uhr, ${(a.dist / NM).toFixed(1)} NM` + (c.t > 3 ? ` · CPA in ${fmtT(c.t)}: ${(c.hd / NM).toFixed(1)} NM ${vd}` : ` · ${a.da >= 0 ? '+' : '−'}${Math.round(Math.abs(a.da) / 100) * 100} ft`),
+        s: ((a.d.flight || a.d.hex || '') + ' ' + (a.d.t || '')).trim() });
     }
   }
   alerts.sort((a, b) => a.p - b.p || (a.lvl === 'r' ? -1 : 1) || (a.tt || 0) - (b.tt || 0));
@@ -917,10 +980,40 @@ $('look').oninput = e => $('lookV').textContent = e.target.value + ' s';
 
 // ---------- Antippen: Info ----------
 const info = $('info');
+let tapPt = null;
+function hideInfo(){ info.style.display = 'none'; }
+info.addEventListener('click', e => {
+  const b = e.target.closest('button[data-prof]');
+  if (b) openProfile(b.dataset.prof);
+  hideInfo();
+});
+function groundAt(pos){
+  let c = null;
+  try { if (scene.pickPositionSupported) c = scene.pickPosition(pos); } catch(e){}
+  if (!c) c = viewer.camera.pickEllipsoid(pos);
+  if (!c) return null;
+  const g = C.Cartographic.fromCartesian(c), lon = C.Math.toDegrees(g.longitude), lat = C.Math.toDegrees(g.latitude);
+  const h = globe.getHeight(C.Cartographic.fromDegrees(lon, lat));
+  return { lon, lat, hM: h };
+}
 new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(ev => {
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if (info.style.display === 'block'){ hideInfo(); return; }     // zweites Antippen schliesst
   const picks = scene.drillPick(ev.position, 10);
   const seen = new Set(), html = [];
+  const g = groundAt(ev.position);
+  if (g){
+    tapPt = g;
+    const gndFt = g.hM !== undefined ? (g.hM - GEOID) / FT : 0;
+    const stack = spaces.filter(s => CATS[s.cat].on && s.cat !== 'AWY' && s.cat !== 'FIR' && inSpace(s, g.lon, g.lat))
+      .sort((a, b) => limFt(a.lo, gndFt, false) - limFt(b.lo, gndFt, false));
+    html.push(`<div><b>Ort</b> ${g.lat.toFixed(4)}° N ${g.lon.toFixed(4)}° E` +
+      (g.hM !== undefined ? ` · Gelände ${Math.round(gndFt / 10) * 10} ft` : '') +
+      (own.valid ? (() => { const [d, b] = distBrg(own.lon, own.lat, g.lon, g.lat); return `<br><small>${(d / NM).toFixed(1)} NM · ${pad3(b)}° von deiner Position</small>`; })() : '') +
+      (stack.length ? '<div style="margin-top:4px"><small>Lufträume an diesem Ort (von unten):</small>' + stack.map(s => row(s)).join('') + '</div>' : '<br><small>Kein erfasster Luftraum (E/G)</small>') +
+      `<div class="grp">${own.valid ? '<button data-prof="to">Vertikalprofil hierher</button>' : ''}<button data-prof="thru">Profil durch diesen Punkt</button>` +
+      `${own.valid ? '<button data-prof="trk">Profil entlang Kurs</button>' : ''}</div><div class="hint">Erneut auf die Karte tippen schliesst dieses Feld.</div></div>`);
+  }
   for (const p of picks){
     const id = p.id;
     if (!id || seen.has(id._space || id._trf || id)) continue;
@@ -931,6 +1024,9 @@ new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(ev => {
       const s = id._space; seen.add(s);
       html.push(`<div><b>${esc(s.cls ? 'Klasse ' + s.cls + ' · ' : '')}${esc(s.name || '')}</b> <small>${esc(s.desig || '')}</small><br>` +
         `${esc(CATS[s.cat].n)} · ${esc(s.loTxt)} – ${esc(s.upTxt)}` +
+        (s.state === 'active' && !s.dabsAct ? '<br><b style="color:#ff5c7a">Aktiv (permanent)</b>' : '') +
+        (s.state === 'inactive' ? `<br><i>Laut DABS ${esc(dabs ? dabs.date : '')} nicht aktiv – trotzdem NOTAM prüfen</i>` : '') +
+        (s.state === 'unknown' ? '<br><i>Status offen – DABS nicht geladen</i>' : '') +
         (s.dabsAct ? '<br><b style="color:#ff5c7a">Laut DABS aktiv</b>' + (dabs && dabs.seg[areaKey(s.name)] ? `<br><small>${esc(dabs.seg[areaKey(s.name)])}</small>` : '') : '') +
         (s.hx ? '<br>HX – Aktivität via DABS/NOTAM prüfen' : '') + (s.dabs && !s.dabsAct ? '<br>DABS-relevant (im geladenen DABS nicht gefunden – selbst prüfen)' : '') +
         (s.inactive ? '<br><i>Lokale Vereinbarung – kleinerer Perimeter gilt</i>' : '') +
@@ -945,14 +1041,136 @@ new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(ev => {
       html.push(`<div><b>Hindernis</b> ${esc(id.type)}<br>${esc(Math.round(id.h))} m AGL · Spitze ${esc(Math.round(id.top))} m / ${esc(Math.round(id.top / FT))} ft AMSL` +
         `<br>Markierung: ${esc(id.mark || '–')} · Befeuerung: ${esc(id.light || '–')}<br><small>${esc(id.reg || '')} · BAZL</small></div>`);
     }
-    if (html.length >= 4) break;
+    if (html.length >= 5) break;
   }
-  if (!html.length){ info.style.display = 'none'; return; }
+  if (!html.length){ hideInfo(); return; }
   info.innerHTML = html.join('<hr>');
   info.style.display = 'block';
   info.style.left = Math.max(8, Math.min(ev.position.x + 12, innerWidth - 310)) + 'px';
   info.style.top = Math.max(8, Math.min(ev.position.y + 12, innerHeight - 220)) + 'px';
 }, C.ScreenSpaceEventType.LEFT_CLICK);
+
+// ---------- Vertikalprofil ----------
+let prof = null, profBusy = false, profTerr = null;
+const profC = $('profC');
+function openProfile(mode){
+  if (!tapPt && mode !== 'trk') return;
+  if (mode === 'thru'){
+    const h = C.Math.toDegrees(viewer.camera.heading);
+    prof = { mode, a: move(tapPt.lon, tapPt.lat, h + 180, 10 * NM), b: move(tapPt.lon, tapPt.lat, h, 10 * NM) };
+  } else prof = { mode, b: tapPt ? [tapPt.lon, tapPt.lat] : null };
+  profTerr = null;
+  $('prof').style.display = 'flex'; $('asp').style.display = 'none';
+  drawProfile();
+}
+$('profX').onclick = () => { prof = null; $('prof').style.display = 'none'; $('asp').style.display = ''; };
+function profLine(){
+  if (prof.mode === 'trk'){ if (!own.valid) return null; const len = Math.max(15 * NM, own.gs / 1.94384 * 300); return [[own.lon, own.lat], move(own.lon, own.lat, own.trk, len)]; }
+  if (prof.mode === 'to'){ if (!own.valid) return prof.a ? [prof.a, prof.b] : null; prof.a = [own.lon, own.lat]; return [prof.a, prof.b]; }
+  return [prof.a, prof.b];
+}
+async function drawProfile(){
+  if (!prof || profBusy) return;
+  const line = profLine(); if (!line) return;
+  const [A, B] = line, N = 160, [D, brg] = distBrg(A[0], A[1], B[0], B[1]);
+  if (D < 200) return;
+  const pts = Array.from({ length: N }, (_, i) => [A[0] + (B[0] - A[0]) * i / (N - 1), A[1] + (B[1] - A[1]) * i / (N - 1)]);
+  // Gelände
+  let terr = pts.map(p => globe.getHeight(C.Cartographic.fromDegrees(p[0], p[1])));
+  const key = A.join() + B.join();
+  if (terrainReady && (prof.mode === 'thru' ? !profTerr : true) && (!profTerr || profTerr.key !== key)){
+    profBusy = true;
+    try { const c = pts.map(p => C.Cartographic.fromDegrees(p[0], p[1])); await C.sampleTerrainMostDetailed(viewer.terrainProvider, c);
+      profTerr = { key, h: c.map(x => x.height) }; } catch(e){}
+    profBusy = false;
+  }
+  if (profTerr && profTerr.key === key) terr = profTerr.h;
+  const tFt = terr.map((h, i) => h === undefined ? (i ? null : 0) : (h - GEOID) / FT);
+  for (let i = 0; i < N; i++) if (tFt[i] === null) tFt[i] = tFt[i - 1] ?? 0;
+  const ownFt = own.valid ? (own.altM - GEOID) / FT : 0;
+  const maxFt = Math.min(25000, Math.ceil(Math.max(Math.max(...tFt) + 3500, ownFt + 3000, 6000) / 1000) * 1000);
+  // Zeichnen
+  const dpr = devicePixelRatio || 1, W = profC.clientWidth, H = profC.clientHeight;
+  if (!W || !H) return;
+  profC.width = W * dpr; profC.height = H * dpr;
+  const g = profC.getContext && profC.getContext('2d'); if (!g) return;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const pl = 54, pr = 12, pt = 10, pb = 24, w = W - pl - pr, h = H - pt - pb;
+  const X = i => pl + i / (N - 1) * w, Y = ft => pt + h - Math.max(-500, Math.min(ft, maxFt)) / maxFt * h;
+  g.font = '11px ui-monospace,monospace'; g.fillStyle = '#8b98a5'; g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
+  const step = maxFt > 12000 ? 2000 : 1000;
+  for (let f = 0; f <= maxFt; f += step){ g.beginPath(); g.moveTo(pl, Y(f)); g.lineTo(W - pr, Y(f)); g.stroke(); g.fillText(f >= 10000 ? 'FL' + f / 100 : f + '', 4, Y(f) + 4); }
+  const nm = D / NM, xs = nm > 30 ? 10 : nm > 12 ? 5 : nm > 5 ? 2 : 1;
+  for (let k = 0; k <= nm; k += xs){ const x = pl + k / nm * w; g.fillText(k + ' NM', x - 10, H - 6); }
+  // Lufträume
+  const vis = spaces.filter(s => CATS[s.cat].on && s.cat !== 'FIR' && s.cat !== 'AWY' && limFt(s.lo, 0, false) <= capFt)
+    .sort((a, b) => limFt(b.up, 0, true) - limFt(a.up, 0, true));
+  for (const s of vis){
+    const ins = pts.map(p => inSpace(s, p[0], p[1]));
+    if (!ins.some(Boolean)) continue;
+    const ina = s.state === 'inactive', col = CATS[s.cat].col;
+    for (let i = 0; i < N; ){
+      if (!ins[i]){ i++; continue; }
+      let j = i; while (j + 1 < N && ins[j + 1]) j++;
+      const top = [], bot = [];
+      for (let k = i; k <= j; k++){ top.push([X(k), Y(limFt(s.up, tFt[k], true))]); bot.push([X(k), Y(Math.max(limFt(s.lo, tFt[k], false), tFt[k]))]); }
+      g.beginPath(); top.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); bot.reverse().forEach(p => g.lineTo(p[0], p[1])); g.closePath();
+      g.globalAlpha = ina ? 0.06 : s.state === 'active' ? 0.45 : 0.25; g.fillStyle = col; g.fill();
+      g.globalAlpha = ina ? 0.4 : 1; g.strokeStyle = col; g.lineWidth = s.state === 'active' ? 3 : 2; g.setLineDash(ina ? [5, 5] : []);
+      g.beginPath(); top.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+      if (s.lo.ref !== 'GND'){ g.setLineDash([8, 6]); g.beginPath(); bot.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+      g.setLineDash([]); g.globalAlpha = 1;
+      const wpx = X(j) - X(i);
+      if (wpx > 60){
+        const tx = (X(i) + X(j)) / 2, ty = Math.max(pt + 11, top[Math.floor(top.length / 2)][1] + 13);
+        const t1 = (s.state === 'active' ? 'AKTIV ' : ina ? 'inaktiv ' : '') + (s.cls ? s.cls + ' ' : '') + (s.name || s.kind);
+        g.font = (ina ? '500 ' : '700 ') + '11px sans-serif'; g.textAlign = 'center';
+        g.fillStyle = ina ? '#8b98a5' : '#fff'; g.fillText(t1.slice(0, Math.floor(wpx / 6)), tx, ty);
+        g.fillStyle = ina ? '#6b7783' : '#cfd8e0'; g.fillText((s.loTxt + ' – ' + s.upTxt).slice(0, Math.floor(wpx / 6)), tx, ty + 12);
+        g.textAlign = 'start'; g.font = '11px ui-monospace,monospace';
+      }
+      i = j + 1;
+    }
+  }
+  // Gelände
+  g.beginPath(); g.moveTo(X(0), Y(-500)); tFt.forEach((f, i) => g.lineTo(X(i), Y(f))); g.lineTo(X(N - 1), Y(-500)); g.closePath();
+  g.fillStyle = '#5b4426'; g.fill(); g.strokeStyle = '#c8a26a'; g.lineWidth = 2;
+  g.beginPath(); tFt.forEach((f, i) => i ? g.lineTo(X(i), Y(f)) : g.moveTo(X(i), Y(f))); g.stroke();
+  // Hindernisse nahe der Linie (300 m)
+  for (const o of obs){
+    if (o.h < obsMin && !o.ntm) continue;
+    for (const part of o.geom) for (const c of part){
+      if (distSeg(c[0], c[1], A[0], A[1], B[0], B[1]) > 300) continue;
+      const [dd] = distBrg(A[0], A[1], c[0], c[1]), x = pl + Math.min(1, dd / D) * w, topFt = ((c[2] ?? o.top)) / FT;
+      g.strokeStyle = o.ntm ? '#ff7a00' : o.h >= 100 ? '#ffd400' : '#ff2a2a'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(x, Y(topFt - o.h / FT)); g.lineTo(x, Y(topFt)); g.stroke();
+    }
+  }
+  // Verkehr nahe der Linie (1.5 NM)
+  for (const a of traffic.values()){
+    if (a.alt === null) continue;
+    const p = trfPos(a);
+    if (distSeg(p[0], p[1], A[0], A[1], B[0], B[1]) > 1.5 * NM) continue;
+    const [dd] = distBrg(A[0], A[1], p[0], p[1]), x = pl + Math.min(1, dd / D) * w, y = Y(a.alt);
+    g.fillStyle = a.threat >= 2 ? '#ff3030' : a.threat ? '#ffb400' : '#2fd3ff';
+    g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
+    g.font = '700 11px ui-monospace,monospace'; g.fillText(((a.d.flight || a.d.hex || '').trim()), x + 7, y + 4); g.font = '11px ui-monospace,monospace';
+  }
+  // Eigenes Flugzeug + Vorausschau
+  if (own.valid && prof.mode !== 'thru'){
+    const y0 = Y(ownFt), sec = own.gs > 5 ? D / (own.gs / 1.94384) : 0;
+    if (prof.mode === 'trk' && sec){
+      g.strokeStyle = '#ff4fd8'; g.lineWidth = 2; g.setLineDash([6, 5]);
+      g.beginPath(); g.moveTo(X(0), y0); g.lineTo(X(N - 1), Y(ownFt + own.vs * sec / 60)); g.stroke(); g.setLineDash([]);
+    }
+    g.fillStyle = '#ff4fd8'; g.beginPath(); g.moveTo(X(0) + 12, y0); g.lineTo(X(0) - 2, y0 - 7); g.lineTo(X(0) - 2, y0 + 7); g.closePath(); g.fill();
+  }
+  const ttl = { trk: 'entlang Kurs ' + pad3(own.trk), to: 'zum gewählten Punkt ' + pad3(brg) + '°', thru: 'durch gewählten Punkt ' + pad3(brg) + '°' }[prof.mode];
+  $('profT').textContent = 'Vertikalprofil ' + ttl;
+  $('profS').textContent = `${(D / NM).toFixed(1)} NM · max. Gelände ${Math.round(Math.max(...tFt) / 10) * 10} ft`;
+}
+if (window.ResizeObserver) new ResizeObserver(() => drawProfile()).observe(profC);
+setInterval(() => { if (prof && prof.mode !== 'thru') drawProfile(); }, 2000);
 
 // ---------- Quellen: GPS / Demo ----------
 let src = 'off', gpsWatch = null, demoT = 0, lastFrame = 0, prevFix = null;
@@ -1011,7 +1229,7 @@ const SUBJ = { RT:'Temp. Beschränkung', RD:'Gefahrengebiet', RR:'Beschränkungs
   WE:'Übung', WG:'Segel-/Hängegleiter', WL:'Ballon/Laser', WA:'Flugvorführung', WH:'Helikopter/Hochenergie', WW:'Signifikante Aktivität',
   WF:'Luftbetankung', WJ:'Schlepp/Banner', WT:'Massenflug', WZ:'Modellflug', AC:'Kontrollzone', AT:'TMA', AE:'Kontrollbezirk',
   AF:'FIR', AR:'ATS-Route', OB:'Hindernis', OL:'Hindernisbefeuerung', MR:'Piste', FA:'Flugplatz', NV:'VOR', ND:'DME', IC:'ILS' };
-let ntmRaw = null, ntmParsed = [], dabs = null, dabsBuf = null;
+let ntmRaw = null, ntmParsed = [], dabsBuf = null;
 const fmtZ = ms => { if (!isFinite(ms)) return 'PERM'; const d = new Date(ms);
   return String(d.getUTCDate()).padStart(2,'0') + '.' + String(d.getUTCMonth() + 1).padStart(2,'0') + ' ' + String(d.getUTCHours()).padStart(2,'0') + String(d.getUTCMinutes()).padStart(2,'0') + 'Z'; };
 function nDate(s){ const m = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(s || ''); return m ? Date.UTC(2000 + +m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
@@ -1135,7 +1353,8 @@ function applyDabs(refresh = true){
   for (const s of spaces){
     let act = false;
     if (dabs){ act = s.src === 'NOTAM' ? dabs.ids.has(s.nid) : !!(areaKey(s.name) && dabs.areas.has(areaKey(s.name))); }
-    if (act !== !!s.dabsAct){ s.dabsAct = act; for (const e of s.ent) viewer.entities.remove(e); buildSpace(s); }
+    const a0 = !!s.dabsAct, st0 = s.state; s.dabsAct = act;
+    if (a0 !== act || stateOf(s) !== st0){ for (const e of s.ent) viewer.entities.remove(e); buildSpace(s); }
   }
   if (refresh){ refreshSpaces(); renderNtmList(); }
 }
