@@ -94,7 +94,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <p>Diese App ist ein privates Projekt. Karten, Lufträume, NOTAM/DABS, Hindernisse, Verkehr und Verfahren können unvollständig, veraltet oder falsch sein. Nicht für Flugvorbereitung oder Navigation verwenden – massgebend sind AIP, VFR-Manual, NOTAM und DABS.</p>
     <button id="gateOk" onclick="document.getElementById('gate').remove()">Verstanden</button>
     <button class="lnk" onclick="document.getElementById('rights').style.display='flex'">Quellen &amp; Rechte</button>
-    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.0</div>
+    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.1</div>
   </div>
 </div>
 <div id="rights" role="dialog" aria-modal="true" aria-labelledby="rightsT" onclick="if(event.target===this)this.style.display='none'">
@@ -271,7 +271,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   </div>
   <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
   <button onclick="document.getElementById('rights').style.display='flex'" style="width:100%">Quellen &amp; Rechte</button>
-  <div class="st">App-Version 5.0</div>
+  <div class="st">App-Version 5.1</div>
   <div class="st" id="who">–</div>
   <div class="st">Daten: © swisstopo, BAZL · Lufträume © openAIP · ADS-B © adsb.lol (ODbL) / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
 </div>
@@ -311,7 +311,7 @@ const dKey = n => new URL('__data/' + n + '.json', location.href).href;
 async function dataPut(n, obj){ if (!hasCache) return; const body = JSON.stringify(obj); const c = await caches.open('smm-data');
   await c.put(dKey(n), new Response(body, { headers: { 'Content-Type': 'application/json' } })); }
 async function dataGet(n){ if (!hasCache) return null; try { const c = await caches.open('smm-data'); const r = await c.match(dKey(n)); return r ? await r.json() : null; } catch(e){ return null; } }
-const APP_VERSION = '5.0';
+const APP_VERSION = '5.1';
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
@@ -327,6 +327,7 @@ setTimeout(async () => {
     const r = await fetchT(`/__ping?ev=start&dev=${encodeURIComponent(dev)}&v=${APP_VERSION}`, { cache: 'no-store' }, 8000);
     if (r.status === 401){ location.reload(); return; }
     const j = await r.json();
+    try { const reg = await navigator.serviceWorker?.ready; reg?.active?.postMessage({ type: 'precache' }); } catch(e){}
     if (el) el.innerHTML = `Angemeldet als <b>${esc(j.user)}</b> · <a href="/__logout">Abmelden</a>` +
       (j.admin ? ` · <a href="/__admin">Administration</a>` + (j.pending ? ` <span class="dabs">${esc(j.pending)} Antrag${j.pending > 1 ? 'e' : ''} offen</span>` : '') : '');
     if (j.admin && j.pending) $('alerts').insertAdjacentHTML('afterbegin', `<div class="al i" style="pointer-events:auto">${esc(j.pending)} Zugangsantrag offen – <a href="/__admin" style="color:#fff">prüfen</a></div>`);

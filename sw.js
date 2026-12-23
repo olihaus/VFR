@@ -1,5 +1,5 @@
 // Swiss 3D Moving Map – Service Worker (Offline-Betrieb)
-const V = 'v5.0';
+const V = 'v5.1';
 const SHELL = 'smm-shell-' + V, TILES = 'smm-tiles', DATA = 'smm-data';
 const TILE_HOSTS = ['wmts.geo.admin.ch', '3d.geo.admin.ch'];
 const strip = u => { const x = new URL(u); return x.origin + x.pathname; };
@@ -9,17 +9,41 @@ function fetchT(req, ms, opt = {}){
   return fetch(req, Object.assign({}, opt, { signal: c.signal })).finally(() => clearTimeout(t));
 }
 
-self.addEventListener('install', e => e.waitUntil((async () => {
+// Vorab speichern: einzeln und fehlertolerant (vor dem Login antwortet der Server mit 401)
+async function precacheAll(){
   const c = await caches.open(SHELL);
-  const list = await (await fetch('cesium-files.json', { cache: 'no-cache' })).json();
-  await c.addAll([new Request('./', { cache: 'reload' }), new Request('index.html', { cache: 'reload' }), 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'lib/pdf.min.js', 'models/light.glb', 'models/jet.glb', 'models/heli.glb', 'models/glider.glb', 'lib/pdf.worker.min.js', ...list.map(f => 'cesium/' + f)]);
+  let list = [];
+  try { const r = await fetch('cesium-files.json', { cache: 'no-cache' }); if (r.ok) list = await r.json(); else return false; } catch(e){ return false; }
+  const items = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'lib/pdf.min.js', 'lib/pdf.worker.min.js',
+    'models/light.glb', 'models/jet.glb', 'models/heli.glb', 'models/glider.glb', ...list.map(f => 'cesium/' + f)];
+  let ok = true;
+  for (let i = 0; i < items.length; i += 12){
+    await Promise.all(items.slice(i, i + 12).map(async it => {
+      try {
+        if (it !== './' && it !== 'index.html' && await c.match(it)) return;
+        const r = await fetch(new Request(it, { cache: 'reload' }));
+        if (r.ok) await c.put(it, r); else ok = false;
+      } catch(e){ ok = false; }
+    }));
+  }
+  return ok;
+}
+async function dropOld(){ for (const k of await caches.keys()) if (k.startsWith('smm-shell-') && k !== SHELL) await caches.delete(k); }
+
+self.addEventListener('install', e => e.waitUntil((async () => {
+  try { self.__complete = await precacheAll(); } catch(err){}
   await self.skipWaiting();
 })()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('smm-shell-') && k !== SHELL) await caches.delete(k);
+  if (self.__complete) await dropOld();     // alte Offline-Version erst entfernen, wenn die neue vollständig ist
   await self.clients.claim();
 })()));
+
+// Nach erfolgreicher Anmeldung meldet die App: jetzt vollständig speichern
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'precache') e.waitUntil((async () => { if (await precacheAll()) await dropOld(); })());
+});
 
 async function meta(){
   try {
@@ -63,9 +87,9 @@ async function shell(req){
   const c = await caches.open(SHELL);
   if (req.mode === 'navigate' || /\/(index\.html)?$/.test(new URL(req.url).pathname)){
     try { const r = await fetchT(req.url, 5000, { cache: 'no-store' }); if (r.ok){ c.put('index.html', r.clone()); return r; } if (r.status === 401 || r.status === 503) return r; } catch(e){}
-    return (await c.match('index.html')) || (await c.match('./')) || new Response('offline', { status: 504 });
+    return (await c.match('index.html')) || (await caches.match('index.html')) || (await c.match('./')) || new Response('offline', { status: 504 });
   }
-  const hit = await c.match(req, { ignoreSearch: true });
+  const hit = (await c.match(req, { ignoreSearch: true })) || (await caches.match(req, { ignoreSearch: true }));
   if (hit) return hit;
   try { return await fetch(req); } catch(e){ return new Response('offline', { status: 504 }); }
 }

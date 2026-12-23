@@ -13,4 +13,4 @@
 [[edge_functions]]
   path = "/*"
   function = "auth"
-  excludedPath = ["/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/robots.txt"]
+  excludedPath = ["/sw.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/robots.txt"]
