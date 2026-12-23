@@ -1,12 +1,13 @@
+import { authorized, denied } from '../lib/auth.mjs';
 // Netlify Function: ADS-B-Verkehr über den Server holen (umgeht CORS-Sperren der Anbieter)
 // Aufruf: /.netlify/functions/adsb?lat=46.9&lon=7.5&r=25&prov=lol
 const PROV = {
   lol:  (la, lo, r) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${r}`,
-  fi:   (la, lo, r) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`,
   live: (la, lo, r) => `https://api.airplanes.live/v2/point/${la}/${lo}/${r}`
 };
 
 export default async (req) => {
+  if (!(await authorized(req))) return denied();
   const u = new URL(req.url);
   const lat = Number(u.searchParams.get('lat')), lon = Number(u.searchParams.get('lon'));
   const r = Math.min(Math.max(Number(u.searchParams.get('r')) || 25, 1), 250);

@@ -1,0 +1,8 @@
+{
+  "name": "swiss-3d-moving-map",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

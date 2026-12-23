@@ -94,7 +94,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <p>Diese App ist ein privates Projekt. Karten, Lufträume, NOTAM/DABS, Hindernisse, Verkehr und Verfahren können unvollständig, veraltet oder falsch sein. Nicht für Flugvorbereitung oder Navigation verwenden – massgebend sind AIP, VFR-Manual, NOTAM und DABS.</p>
     <button id="gateOk" onclick="document.getElementById('gate').remove()">Verstanden</button>
     <button class="lnk" onclick="document.getElementById('rights').style.display='flex'">Quellen &amp; Rechte</button>
-    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 4.9</div>
+    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.0</div>
   </div>
 </div>
 <div id="rights" role="dialog" aria-modal="true" aria-labelledby="rightsT" onclick="if(event.target===this)this.style.display='none'">
@@ -118,7 +118,6 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <h3>Verkehr (ADS-B)</h3>
     <ul>
       <li><a href="https://www.adsb.lol" target="_blank" rel="noopener">adsb.lol</a> – offen lizenziert (ODbL)</li>
-      <li><a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> – nur persönliche, nicht kommerzielle Nutzung</li>
       <li><a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a> – nicht kommerziell, ohne Gewähr</li>
       <li>Internet-ADS-B ist verzögert und unvollständig; kein Ersatz für Ausguck, TCAS oder FLARM.</li>
     </ul>
@@ -128,6 +127,8 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
       <li><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener">PDF.js</a> 3.11 – Apache License 2.0, © Mozilla Foundation (<a href="lib/pdfjs-LICENSE.txt" target="_blank">Lizenz</a>)</li>
       <li>3D-Luftfahrzeugmodelle: eigene Erstellung</li>
     </ul>
+    <h3>Zugang und Protokoll</h3>
+    <ul><li>Zugang nur mit persönlichem Benutzer und Passwort. Zugriffe werden protokolliert (Benutzer, Zeitpunkt, Gerät/Browser, zufällige Geräte-ID, IP-Adresse, ungefährer Ort) und nach 180 Tagen gelöscht. Einsicht hat nur der Administrator.</li></ul>
     <p><small>Kein Logo und keine Marke der genannten Stellen wird verwendet; die Nennung dient allein der Quellenangabe.</small></p>
   </div>
 </div>
@@ -218,7 +219,6 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <label class="chk"><input type="checkbox" id="trfOn">Anzeigen</label>
     <select id="trfProv">
       <option value="lol">adsb.lol</option>
-      <option value="fi">adsb.fi</option>
       <option value="live">airplanes.live</option>
     </select>
     <div style="margin-top:6px">Radius <span class="val" id="trfRV">25 NM</span><input type="range" id="trfR" min="5" max="100" step="5" value="25"></div>
@@ -271,8 +271,9 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   </div>
   <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
   <button onclick="document.getElementById('rights').style.display='flex'" style="width:100%">Quellen &amp; Rechte</button>
-  <div class="st">App-Version 4.9</div>
-  <div class="st">Daten: © swisstopo, BAZL · Lufträume © openAIP · ADS-B © adsb.lol (ODbL) / adsb.fi / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
+  <div class="st">App-Version 5.0</div>
+  <div class="st" id="who">–</div>
+  <div class="st">Daten: © swisstopo, BAZL · Lufträume © openAIP · ADS-B © adsb.lol (ODbL) / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
 </div>
 
 <div id="edit"><b>Verfahren zeichnen</b> – Punkte auf der Karte in Flugrichtung antippen
@@ -310,7 +311,7 @@ const dKey = n => new URL('__data/' + n + '.json', location.href).href;
 async function dataPut(n, obj){ if (!hasCache) return; const body = JSON.stringify(obj); const c = await caches.open('smm-data');
   await c.put(dKey(n), new Response(body, { headers: { 'Content-Type': 'application/json' } })); }
 async function dataGet(n){ if (!hasCache) return null; try { const c = await caches.open('smm-data'); const r = await c.match(dKey(n)); return r ? await r.json() : null; } catch(e){ return null; } }
-const APP_VERSION = '4.9';
+const APP_VERSION = '5.0';
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
@@ -318,6 +319,19 @@ if ('serviceWorker' in navigator && location.protocol === 'https:'){
   let reloaded = false;   // neue Version aktiv -> einmal neu laden
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded){ reloaded = true; location.reload(); } });
 }
+// Zugriff melden (nur online) und Benutzer anzeigen
+setTimeout(async () => {
+  let dev = ''; try { dev = localStorage.getItem('smm.dev') || ''; if (!dev){ dev = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); localStorage.setItem('smm.dev', dev); } } catch(e){}
+  const el = document.getElementById('who');
+  try {
+    const r = await fetchT(`/__ping?ev=start&dev=${encodeURIComponent(dev)}&v=${APP_VERSION}`, { cache: 'no-store' }, 8000);
+    if (r.status === 401){ location.reload(); return; }
+    const j = await r.json();
+    if (el) el.innerHTML = `Angemeldet als <b>${esc(j.user)}</b> · <a href="/__logout">Abmelden</a>` +
+      (j.admin ? ` · <a href="/__admin">Administration</a>` + (j.pending ? ` <span class="dabs">${esc(j.pending)} Antrag${j.pending > 1 ? 'e' : ''} offen</span>` : '') : '');
+    if (j.admin && j.pending) $('alerts').insertAdjacentHTML('afterbegin', `<div class="al i" style="pointer-events:auto">${esc(j.pending)} Zugangsantrag offen – <a href="/__admin" style="color:#fff">prüfen</a></div>`);
+  } catch(e){ if (el) el.textContent = 'Offline – Anmeldung wird beim nächsten Online-Start geprüft.'; }
+}, 500);
 // SHV-Daten (ohne Zustimmung) aus dem lokalen Speicher entfernen (nach dem Laden der Einstellungen)
 setTimeout(async () => {
   if (CFG.shvOk || CFG.shvPurged2 || !hasCache) return;
@@ -880,7 +894,6 @@ const planeSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.
 let trfOn = CFG.trfOn ?? true, trfTimer = null, trfBusy = false;
 const PROV = {
   lol:  (la, lo, r) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${r}`,
-  fi:   (la, lo, r) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${r}`,
   live: (la, lo, r) => `https://api.airplanes.live/v2/point/${la}/${lo}/${r}`
 };
 function trfAltFt(d){            // ≈ ft MSL
@@ -1036,6 +1049,7 @@ function setTrf(on){
   if (on){ pollTraffic(); trfTimer = setInterval(pollTraffic, 5000); }
   else { for (const a of traffic.values()) removeTrf(a); traffic.clear(); $('trfSt').textContent = 'Aus'; }
 }
+if (CFG.trfProv === 'fi') CFG.trfProv = 'lol';
 $('trfProv').value = CFG.trfProv || 'lol';
 $('trfProv').onchange = e => { CFG.trfProv = e.target.value; saveCfg(); pollTraffic(); };
 $('trfR').value = CFG.trfR || 25; $('trfRV').textContent = $('trfR').value + ' NM';

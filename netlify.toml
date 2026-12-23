@@ -9,3 +9,8 @@
   for = "/.netlify/functions/*"
   [headers.values]
     Cache-Control = "no-store"
+
+[[edge_functions]]
+  path = "/*"
+  function = "auth"
+  excludedPath = ["/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/robots.txt"]

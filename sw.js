@@ -1,5 +1,5 @@
 // Swiss 3D Moving Map – Service Worker (Offline-Betrieb)
-const V = 'v4.9';
+const V = 'v5.0';
 const SHELL = 'smm-shell-' + V, TILES = 'smm-tiles', DATA = 'smm-data';
 const TILE_HOSTS = ['wmts.geo.admin.ch', '3d.geo.admin.ch'];
 const strip = u => { const x = new URL(u); return x.origin + x.pathname; };
@@ -62,7 +62,7 @@ async function tile(req){
 async function shell(req){
   const c = await caches.open(SHELL);
   if (req.mode === 'navigate' || /\/(index\.html)?$/.test(new URL(req.url).pathname)){
-    try { const r = await fetchT(req.url, 5000, { cache: 'no-store' }); if (r.ok){ c.put('index.html', r.clone()); return r; } } catch(e){}
+    try { const r = await fetchT(req.url, 5000, { cache: 'no-store' }); if (r.ok){ c.put('index.html', r.clone()); return r; } if (r.status === 401 || r.status === 503) return r; } catch(e){}
     return (await c.match('index.html')) || (await c.match('./')) || new Response('offline', { status: 504 });
   }
   const hit = await c.match(req, { ignoreSearch: true });
@@ -75,7 +75,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === self.location.origin){
-    if (u.pathname.startsWith('/.netlify/')) return;   // NOTAM/DABS-Functions immer ans Netz
+    if (u.pathname.startsWith('/.netlify/') || u.pathname.startsWith('/__')) return;   // Functions, Login, Protokoll immer ans Netz
     e.respondWith(shell(req)); return;
   }
   if (TILE_HOSTS.includes(u.hostname)){

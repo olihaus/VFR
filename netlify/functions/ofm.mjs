@@ -1,3 +1,4 @@
+import { authorized, denied } from '../lib/auth.mjs';
 // Netlify Function: VFR-Verfahren, Meldepunkte und Platzfrequenzen aus open flightmaps (OFMX, Region LSAS)
 // Daten © open flightmaps association – indikativ, nicht als primäre Navigationsquelle.
 // Aufruf: /.netlify/functions/ofm           (aktuelle AIRAC, sonst vorherige)
@@ -61,6 +62,7 @@ function parse(xml){
 }
 
 export default async (req) => {
+  if (!(await authorized(req))) return denied();
   const u = new URL(req.url), now = Date.now();
   const want = /^\d{4}$/.test(u.searchParams.get('airac') || '') ? [u.searchParams.get('airac')] : [airacOf(now).id, airacOf(now - 28 * DAY).id];
   const tried = [];

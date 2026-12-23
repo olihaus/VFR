@@ -1,3 +1,4 @@
+import { authorized, denied } from '../lib/auth.mjs';
 // Netlify Function: aktuelles DABS-PDF holen (neueste verfügbare Version des Tages)
 // Aufruf: /.netlify/functions/dabs?date=2026-12-17
 // Optional: DABS_URL_TEMPLATE, z. B. "https://example/dabs/{yymmdd}/{v}" ({yyyy},{mm},{dd},{yymmdd},{v})
@@ -5,6 +6,7 @@
 const SOURCES = [process.env.DABS_URL_TEMPLATE].filter(Boolean);
 
 export default async (req) => {
+  if (!(await authorized(req))) return denied();
   if (!SOURCES.length) return new Response(JSON.stringify({ error: 'Keine DABS-Quelle konfiguriert (DABS_URL_TEMPLATE in Netlify setzen).' }),
     { status: 501, headers: { 'Content-Type': 'application/json' } });
   const url = new URL(req.url);

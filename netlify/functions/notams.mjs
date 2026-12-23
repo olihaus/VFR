@@ -1,3 +1,4 @@
+import { authorized, denied } from '../lib/auth.mjs';
 // Netlify Function: NOTAMs für die Schweiz holen (Schlüssel bleiben auf dem Server)
 // Umgebungsvariablen (Netlify → Site configuration → Environment variables):
 //   FAA_CLIENT_ID + FAA_CLIENT_SECRET   (api.faa.gov, NOTAM API)   – oder –
@@ -36,6 +37,7 @@ async function icao(locs){
 }
 
 export default async (req) => {
+  if (!(await authorized(req))) return denied();
   const url = new URL(req.url);
   const locs = (url.searchParams.get('loc') || 'LSAS').toUpperCase().split(/[\s,;]+/).filter(x => /^[A-Z]{4}$/.test(x)).slice(0, 20);
   try {
