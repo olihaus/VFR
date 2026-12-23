@@ -1,18 +1,18 @@
 // Swiss 3D Moving Map – Service Worker (Offline-Betrieb)
-const V = 'v4.8';
+const V = 'v4.9';
 const SHELL = 'smm-shell-' + V, TILES = 'smm-tiles', DATA = 'smm-data';
 const TILE_HOSTS = ['wmts.geo.admin.ch', '3d.geo.admin.ch'];
 const strip = u => { const x = new URL(u); return x.origin + x.pathname; };
 
-function fetchT(req, ms){
+function fetchT(req, ms, opt = {}){
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-  return fetch(req, { signal: c.signal }).finally(() => clearTimeout(t));
+  return fetch(req, Object.assign({}, opt, { signal: c.signal })).finally(() => clearTimeout(t));
 }
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(SHELL);
   const list = await (await fetch('cesium-files.json', { cache: 'no-cache' })).json();
-  await c.addAll(['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'lib/pdf.min.js', 'models/light.glb', 'models/jet.glb', 'models/heli.glb', 'models/glider.glb', 'lib/pdf.worker.min.js', ...list.map(f => 'cesium/' + f)]);
+  await c.addAll([new Request('./', { cache: 'reload' }), new Request('index.html', { cache: 'reload' }), 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'lib/pdf.min.js', 'models/light.glb', 'models/jet.glb', 'models/heli.glb', 'models/glider.glb', 'lib/pdf.worker.min.js', ...list.map(f => 'cesium/' + f)]);
   await self.skipWaiting();
 })()));
 
@@ -62,7 +62,7 @@ async function tile(req){
 async function shell(req){
   const c = await caches.open(SHELL);
   if (req.mode === 'navigate' || /\/(index\.html)?$/.test(new URL(req.url).pathname)){
-    try { const r = await fetchT(req.url, 4000); if (r.ok){ c.put('index.html', r.clone()); return r; } } catch(e){}
+    try { const r = await fetchT(req.url, 5000, { cache: 'no-store' }); if (r.ok){ c.put('index.html', r.clone()); return r; } } catch(e){}
     return (await c.match('index.html')) || (await c.match('./')) || new Response('offline', { status: 504 });
   }
   const hit = await c.match(req, { ignoreSearch: true });
