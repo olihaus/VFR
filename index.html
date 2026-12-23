@@ -72,9 +72,64 @@ progress{accent-color:var(--acc);height:10px}
 .nl:hover{background:#18212a}.nl b{color:var(--ink)}.nl small{color:var(--mut)}
 .dabs{background:#ff1744;color:#fff;border-radius:4px;padding:1px 4px;font-size:10px;font-weight:700;margin-left:4px}
 pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-height:220px;overflow:auto;margin:6px 0 0;background:#0b1016;padding:6px;border-radius:6px}
+#gate{position:fixed;inset:0;z-index:100;background:rgba(5,8,12,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+#gate .box{max-width:520px;width:100%;background:#12181f;border:3px solid #ff3030;border-radius:14px;padding:24px 22px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#gate h1{margin:0 0 6px;font:800 26px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff;letter-spacing:.02em}
+#gate .big{margin:10px 0 14px;font:800 20px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#ff4b4b}
+#gate p{margin:0 0 16px;color:#c9d4de;font-size:14px;line-height:1.5}
+#gateOk{width:100%;min-height:52px;font-size:17px;font-weight:700;background:#ff3030;border-color:#ff3030;color:#fff}
+.lnk{background:none;border:0;color:#2fd3ff;text-decoration:underline;min-height:36px;margin-top:8px;font-size:14px}
+#rights{position:fixed;inset:0;z-index:101;background:rgba(5,8,12,.94);display:none;align-items:center;justify-content:center;padding:16px}
+#rights .box{max-width:680px;width:100%;max-height:88vh;overflow:auto;background:#12181f;border:1px solid #4a5a6a;border-radius:14px;padding:18px 20px;color:#e6edf3;font-size:14px;line-height:1.5}
+#rights h2{margin:0 0 4px;font-size:20px}#rights h3{margin:14px 0 4px;font-size:14px;color:#2fd3ff}
+#rights ul{margin:4px 0;padding-left:18px}#rights li{margin:3px 0}#rights small{color:#8b98a5}
+#rights .top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-18px;background:#12181f;padding:6px 0}
 </style>
 </head>
 <body>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <div class="box">
+    <h1 id="gateT">PRIVATE ACCESS</h1>
+    <div class="big">DATA NOT SUITABLE FOR<br>REAL-WORLD AVIATION USE!</div>
+    <p>Diese App ist ein privates Projekt. Karten, Lufträume, NOTAM/DABS, Hindernisse, Verkehr und Verfahren können unvollständig, veraltet oder falsch sein. Nicht für Flugvorbereitung oder Navigation verwenden – massgebend sind AIP, VFR-Manual, NOTAM und DABS.</p>
+    <button id="gateOk" onclick="document.getElementById('gate').remove()">Verstanden</button>
+    <button class="lnk" onclick="document.getElementById('rights').style.display='flex'">Quellen &amp; Rechte</button>
+  </div>
+</div>
+<div id="rights" role="dialog" aria-modal="true" aria-labelledby="rightsT" onclick="if(event.target===this)this.style.display='none'">
+  <div class="box">
+    <div class="top"><h2 id="rightsT">Quellen &amp; Rechte</h2><button onclick="document.getElementById('rights').style.display='none'">✕ Schliessen</button></div>
+    <p><b>Privates, nicht kommerzielles Projekt.</b> Nicht für die reale Luftfahrt geeignet. Keine Gewähr für Richtigkeit, Vollständigkeit oder Aktualität; jede Haftung ist ausgeschlossen. Massgebend sind AIP, VFR-Manual, NOTAM und DABS der Skyguide bzw. des BAZL.</p>
+    <h3>Karten und Geodaten</h3>
+    <ul>
+      <li>Landeskarte, SWISSIMAGE, Gelände (swissALTI3D / Terrain 3D): © swisstopo – <a href="https://www.geo.admin.ch/en/general-terms-of-use-fsdi" target="_blank" rel="noopener">Nutzungsbedingungen BGDI</a>, OGD mit Quellenangabe</li>
+      <li>Luftfahrtkarte ICAO 1:500 000, Lufträume, Luftfahrthindernisse, Flugplätze/Heliports: © BAZL, über geo.admin.ch</li>
+    </ul>
+    <h3>Luftfahrtdaten</h3>
+    <ul>
+      <li>openAIP (optional, eigener API-Key): © <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a>, CC BY-NC 4.0</li>
+      <li>VFR-Verfahren, Meldepunkte, Platzfrequenzen: © <a href="https://www.openflightmaps.org" target="_blank" rel="noopener">open flightmaps association</a> – indikativ, nicht als primäre Navigationsquelle; Fehler bitte an OFMA melden</li>
+      <li>SHV-FSVL Luftraum-API: nur mit schriftlicher Zustimmung des SHV – standardmässig deaktiviert</li>
+      <li>NOTAM: FAA NOTAM API bzw. ICAO API Data Service – gemäss deren Nutzungsbedingungen</li>
+      <li>DABS: nur aus einer selbst hinterlegten, berechtigten Quelle; © Skyguide</li>
+      <li>Selbst gezeichnete oder importierte Verfahren: Verantwortung beim Nutzer</li>
+    </ul>
+    <h3>Verkehr (ADS-B)</h3>
+    <ul>
+      <li><a href="https://www.adsb.lol" target="_blank" rel="noopener">adsb.lol</a> – offen lizenziert (ODbL)</li>
+      <li><a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> – nur persönliche, nicht kommerzielle Nutzung</li>
+      <li><a href="https://airplanes.live" target="_blank" rel="noopener">airplanes.live</a> – nicht kommerziell, ohne Gewähr</li>
+      <li>Internet-ADS-B ist verzögert und unvollständig; kein Ersatz für Ausguck, TCAS oder FLARM.</li>
+    </ul>
+    <h3>Software</h3>
+    <ul>
+      <li><a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noopener">CesiumJS</a> 1.124 – Apache License 2.0, © Cesium GS, Inc. (<a href="cesium/LICENSE.md" target="_blank">Lizenz</a>)</li>
+      <li><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener">PDF.js</a> 3.11 – Apache License 2.0, © Mozilla Foundation (<a href="lib/pdfjs-LICENSE.txt" target="_blank">Lizenz</a>)</li>
+      <li>3D-Luftfahrzeugmodelle: eigene Erstellung</li>
+    </ul>
+    <p><small>Kein Logo und keine Marke der genannten Stellen wird verwendet; die Nennung dient allein der Quellenangabe.</small></p>
+  </div>
+</div>
 <div id="map"></div>
 
 <div id="hud">
@@ -130,9 +185,9 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   <div>
     <h3>Lufträume</h3>
     <select id="aspSrc">
-      <option value="shv">SHV-Airspace (Klassen, LS-R/LS-D)</option>
-      <option value="openaip">openAIP (API-Key nötig)</option>
-      <option value="bazl">BAZL geo.admin (ohne Klassen)</option>
+      <option value="openaip">openAIP (Klassen, LS-R/LS-D – API-Key nötig)</option>
+      <option value="bazl">BAZL geo.admin (ohne Klassen und LS-R/LS-D)</option>
+      <option value="shv">SHV-Airspace (nur mit schriftlicher Zustimmung SHV)</option>
     </select>
     <div id="oaBox" style="display:none;margin-top:6px"><input type="text" id="oaKey" placeholder="openAIP API-Key" autocomplete="off"></div>
     <button id="aspLoad" style="width:100%;margin-top:6px">Lufträume laden</button>
@@ -214,7 +269,8 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <button id="offDel" style="width:100%;margin-top:6px">Offline-Daten löschen</button>
   </div>
   <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
-  <div class="st">Daten: © swisstopo, BAZL · Lufträume © SHV-FSVL / openAIP · ADS-B © adsb.lol (ODbL) / adsb.fi / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
+  <button onclick="document.getElementById('rights').style.display='flex'" style="width:100%">Quellen &amp; Rechte</button>
+  <div class="st">Daten: © swisstopo, BAZL · Lufträume © openAIP · ADS-B © adsb.lol (ODbL) / adsb.fi / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
 </div>
 
 <div id="edit"><b>Verfahren zeichnen</b> – Punkte auf der Karte in Flugrichtung antippen
@@ -636,7 +692,8 @@ async function loadSpaces(){
   $('aspSt').textContent = note + `${spaces.length} Lufträume (${used.toUpperCase()})` +
     (used === 'bazl' ? ' – ohne Klassen und ohne LS-R/LS-D' : '') + '. Antippen für Details.';
 }
-$('aspSrc').value = CFG.src || 'shv';
+if (CFG.src === 'shv' && !CFG.shvOk){ CFG.src = CFG.oaKey ? 'openaip' : 'bazl'; saveCfg(); }   // SHV vorerst deaktiviert
+$('aspSrc').value = CFG.src || (CFG.oaKey ? 'openaip' : 'bazl');
 $('oaKey').value = CFG.oaKey || '';
 $('oaBox').style.display = $('aspSrc').value === 'openaip' ? 'block' : 'none';
 $('aspSrc').onchange = () => { $('oaBox').style.display = $('aspSrc').value === 'openaip' ? 'block' : 'none'; };

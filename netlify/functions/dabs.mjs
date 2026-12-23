@@ -1,12 +1,12 @@
 // Netlify Function: aktuelles DABS-PDF holen (neueste verfügbare Version des Tages)
 // Aufruf: /.netlify/functions/dabs?date=2026-12-17
 // Optional: DABS_URL_TEMPLATE, z. B. "https://example/dabs/{yymmdd}/{v}" ({yyyy},{mm},{dd},{yymmdd},{v})
-const SOURCES = [
-  process.env.DABS_URL_TEMPLATE,
-  'https://airspace.shv-fsvl.ch/dabs-archive/{yymmdd}/{v}'
-].filter(Boolean);
+// Keine Standardquelle: nur eine selbst hinterlegte, berechtigte Quelle (Rechte beachten)
+const SOURCES = [process.env.DABS_URL_TEMPLATE].filter(Boolean);
 
 export default async (req) => {
+  if (!SOURCES.length) return new Response(JSON.stringify({ error: 'Keine DABS-Quelle konfiguriert (DABS_URL_TEMPLATE in Netlify setzen).' }),
+    { status: 501, headers: { 'Content-Type': 'application/json' } });
   const url = new URL(req.url);
   const d = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('date') || '')
     ? url.searchParams.get('date')

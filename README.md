@@ -11,8 +11,10 @@ Netlify → Site configuration → Environment variables:
 Danach neu deployen.
 
 ## DABS
-Die Function `dabs` holt die neueste Tagesversion des DABS-PDF (Standardquelle: DABS-Archiv
-von airspace.shv-fsvl.ch). Eine andere Quelle per `DABS_URL_TEMPLATE` setzen, z. B.
+Die Function `dabs` hat keine Standardquelle. Eine berechtigte Quelle per `DABS_URL_TEMPLATE` setzen, z. B.
 `https://beispiel/{yymmdd}/{v}` (Platzhalter: {yyyy} {mm} {dd} {yymmdd} {v}).
 
 Nicht für die Navigation zertifiziert. Massgebend sind DABS, NOTAM und AIP der Skyguide.
+
+## Quellen & Lizenzen
+Siehe `LICENSES/README.md` und in der App „Quellen & Rechte“.
