@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Swiss 3D Moving Map</title>
@@ -20,16 +20,16 @@ button,select,input{font:inherit;color:inherit}
 button,select{background:#1f2933;border:1px solid #33414e;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
 input[type=text]{background:#0b1016;border:1px solid #33414e;border-radius:8px;padding:8px;width:100%;font-size:16px}
 button.on{background:var(--acc);color:#001018;border-color:var(--acc);font-weight:600}
-#hud{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;gap:2px;justify-content:center;pointer-events:none;padding:8px}
+#hud{position:absolute;top:env(safe-area-inset-top,0);left:env(safe-area-inset-left,0);right:env(safe-area-inset-right,0);display:flex;gap:2px;justify-content:center;pointer-events:none;padding:8px}
 .cell{background:var(--panel);padding:6px 12px;min-width:92px;text-align:center;border-radius:6px;border:1px solid #2b3946}
 .cell b{display:block;font:700 26px/1.1 ui-monospace,Menlo,monospace;color:var(--acc)}
 .cell span{font-size:11px;color:var(--mut)}
 b.low{color:var(--red)!important}
-#alerts{position:absolute;top:calc(66px + env(safe-area-inset-top,0));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;pointer-events:none;width:min(560px,calc(100% - 20px))}
+#alerts{position:absolute;top:calc(80px + env(safe-area-inset-top,0));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;pointer-events:none;width:min(560px,calc(100% - 20px))}
 .al{padding:7px 12px;border-radius:6px;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 .al.r{background:#c81e1e;color:#fff}.al.a{background:#ffb400;color:#111}.al.i{background:#1f6fff;color:#fff}
 .al small{font-weight:400;opacity:.9;margin-left:auto}
-#asp{position:absolute;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0));max-width:min(460px,calc(100% - 20px));background:var(--panel);border-radius:8px;padding:10px 12px;font-size:13px}
+#asp{position:absolute;left:calc(10px + env(safe-area-inset-left,0));bottom:calc(10px + env(safe-area-inset-bottom,0));max-width:min(460px,calc(100% - 20px));background:var(--panel);border-radius:8px;padding:10px 12px;font-size:13px}
 #asp h4{margin:0 0 3px;font-size:11px;color:var(--mut);font-weight:500}
 .row{display:flex;gap:8px;align-items:baseline;padding:2px 0}
 .tag{font:700 11px/1 ui-monospace,monospace;padding:3px 5px;border-radius:4px;color:#000;flex:none;min-width:22px;text-align:center}
@@ -45,7 +45,7 @@ label.chk em{margin-left:auto;color:var(--mut);font-style:normal;font-size:12px}
 input[type=range]{width:100%}
 select{width:100%}
 .val{float:right;color:var(--acc);font-family:ui-monospace,monospace}
-#toggle{position:absolute;top:calc(14px + env(safe-area-inset-top,0));right:10px;z-index:5}
+#toggle{position:absolute;top:calc(14px + env(safe-area-inset-top,0));right:calc(10px + env(safe-area-inset-right,0));z-index:5}
 .st{font-size:12px;color:var(--mut)}
 #info{position:absolute;display:none;background:var(--panel);border:1px solid #4a5a6a;border-radius:10px;padding:10px 12px;font-size:14px;max-width:340px;max-height:60vh;overflow:auto;z-index:7;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #info .grp{margin-top:8px}#info .grp button{font-weight:600}
@@ -60,11 +60,29 @@ select{width:100%}
 #info hr{border:0;border-top:1px solid #33414e}
 .warn{color:var(--warn);font-size:11px}
 a{color:var(--acc)}
-#net{position:absolute;top:calc(14px + env(safe-area-inset-top,0));left:10px;z-index:5;background:var(--panel);border-radius:6px;padding:6px 10px;font:600 12px ui-monospace,monospace;pointer-events:none}
+#net{position:absolute;top:calc(14px + env(safe-area-inset-top,0));left:calc(10px + env(safe-area-inset-left,0));z-index:5;background:var(--panel);border-radius:6px;padding:6px 10px;font:600 12px ui-monospace,monospace;pointer-events:none}
 #net.off{background:#c81e1e;color:#fff}
-#dcBtn{position:absolute;top:calc(48px + env(safe-area-inset-top,0));left:10px;z-index:5;font-weight:700;background:rgba(13,17,23,.9);border:1px solid #4a5a6a}
+#dcBtn{position:absolute;top:calc(48px + env(safe-area-inset-top,0));left:calc(10px + env(safe-area-inset-left,0));z-index:5;font-weight:700;background:rgba(13,17,23,.9);border:1px solid #4a5a6a}
 .frq{font:700 13px ui-monospace,monospace;color:#2fd3ff}
 progress{accent-color:var(--acc);height:10px}
+/* iPhone / schmale Bildschirme: Anzeigen in einer Zeile, Knöpfe darunter, alles innerhalb der Safe Area */
+@media (max-width:640px){
+  #hud{padding:4px 6px;gap:3px}
+  .cell{min-width:0;flex:1 1 0;padding:3px 2px;border-radius:5px}
+  .cell b{font-size:17px;white-space:nowrap}
+  .cell span{font-size:9px;white-space:nowrap}
+  #net{top:calc(54px + env(safe-area-inset-top,0));font-size:11px;padding:4px 8px}
+  #dcBtn{top:calc(82px + env(safe-area-inset-top,0));min-height:34px;padding:4px 10px;font-size:13px}
+  #toggle{top:calc(54px + env(safe-area-inset-top,0));min-height:34px;padding:4px 12px}
+  #alerts{top:calc(122px + env(safe-area-inset-top,0))}
+  .al{font-size:12px;padding:5px 8px}
+  #panel{top:calc(94px + env(safe-area-inset-top,0));left:calc(6px + env(safe-area-inset-left,0));right:calc(6px + env(safe-area-inset-right,0));width:auto;
+    max-height:calc(100% - 104px - env(safe-area-inset-top,0) - env(safe-area-inset-bottom,0))}
+  #asp{font-size:12px;padding:7px 9px;max-height:30vh;overflow:auto;right:calc(10px + env(safe-area-inset-right,0))}
+  #edit{top:calc(122px + env(safe-area-inset-top,0))}
+  #info{max-width:calc(100% - 16px)}
+  #prof{height:min(55vh,420px)}
+}
 #edit{display:none;position:absolute;top:calc(70px + env(safe-area-inset-top,0));left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 20px));background:rgba(10,14,20,.95);border:2px solid #ffeb3b;border-radius:10px;padding:10px 12px;z-index:8}
 #edit input[type=text]{width:auto;flex:1 1 90px}
 .btnlike{background:#1f2933;border:1px solid #33414e;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;flex:1 1 auto;justify-content:center}
@@ -94,7 +112,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <p>Diese App ist ein privates Projekt. Karten, Lufträume, NOTAM/DABS, Hindernisse, Verkehr und Verfahren können unvollständig, veraltet oder falsch sein. Nicht für Flugvorbereitung oder Navigation verwenden – massgebend sind AIP, VFR-Manual, NOTAM und DABS.</p>
     <button id="gateOk" onclick="document.getElementById('gate').remove()">Verstanden</button>
     <button class="lnk" onclick="document.getElementById('rights').style.display='flex'">Quellen &amp; Rechte</button>
-    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.4</div>
+    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.5</div>
   </div>
 </div>
 <div id="rights" role="dialog" aria-modal="true" aria-labelledby="rightsT" onclick="if(event.target===this)this.style.display='none'">
@@ -274,7 +292,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   </div>
   <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
   <button onclick="document.getElementById('rights').style.display='flex'" style="width:100%">Quellen &amp; Rechte</button>
-  <div class="st">App-Version 5.4</div>
+  <div class="st">App-Version 5.5</div>
   <div class="st" id="who">–</div>
   <div class="st">Daten: © swisstopo, BAZL · Lufträume © openAIP · ADS-B © adsb.lol (ODbL) / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
 </div>
@@ -314,7 +332,7 @@ const dKey = n => new URL('__data/' + n + '.json', location.href).href;
 async function dataPut(n, obj){ if (!hasCache) return; const body = JSON.stringify(obj); const c = await caches.open('smm-data');
   await c.put(dKey(n), new Response(body, { headers: { 'Content-Type': 'application/json' } })); }
 async function dataGet(n){ if (!hasCache) return null; try { const c = await caches.open('smm-data'); const r = await c.match(dKey(n)); return r ? await r.json() : null; } catch(e){ return null; } }
-const APP_VERSION = '5.4';
+const APP_VERSION = '5.5';
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
@@ -379,8 +397,11 @@ const viewer = new C.Viewer('map', {
 const scene = viewer.scene, globe = scene.globe;
 globe.baseColor = C.Color.fromCssColorString('#1b2530');
 globe.depthTestAgainstTerrain = true;
-globe.maximumScreenSpaceError = 1.6;
-globe.tileCacheSize = 400;
+// iPhone/kleine Geräte: weniger Grafikspeicher (iOS beendet Web-Apps bei zu hohem Verbrauch)
+const PHONE = /iPhone|iPod|Android.+Mobile/.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 500;
+globe.maximumScreenSpaceError = PHONE ? 2.6 : 1.6;
+globe.tileCacheSize = PHONE ? 80 : 400;
+if (PHONE){ viewer.targetFrameRate = 30; scene.fog.screenSpaceErrorFactor = 4; }
 let terrainReady = false;
 C.CesiumTerrainProvider.fromUrl('https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/')
   .then(tp => { viewer.terrainProvider = tp; terrainReady = true; sampleAglSpaces(); })
@@ -778,13 +799,15 @@ const obsLbl = scene.primitives.add(new C.LabelCollection());
 const obs = [];                 // {id, type, h, top, geom:[[lon,lat,z]..][], kind:'pt'|'line', p}
 const obsIds = new Set(), cells = new Map();
 const CELL = 0.05;
-let obsMin = CFG.obsMin ?? 25, obsR = CFG.obsR ?? 10, obsOn = CFG.obsOn ?? true, obsQueue = [], obsActive = 0;
+let obsMin = CFG.obsMin ?? 25, obsR = CFG.obsR ?? (PHONE ? 6 : 10), obsOn = CFG.obsOn ?? true, obsQueue = [], obsActive = 0;
 const OCOL = C.Color.fromCssColorString('#ff2a2a'), OCOL2 = C.Color.fromCssColorString('#ffd400'), NCOL = C.Color.fromCssColorString('#ff7a00');
 
+const _mats = new Map();   // ein Material pro Farbe statt eines pro Hindernis
+const obsMat = col => { const k = col.toCssColorString(); if (!_mats.has(k)) _mats.set(k, C.Material.fromType('Color', { color: col })); return _mats.get(k); };
 function addObsGraphics(o){
   if (o.h < Math.max(obsMin, DC.obs || 0) && !o.ntm) return;
   const col = o.ntm ? NCOL : o.h >= 100 ? OCOL2 : OCOL;
-  const mat = C.Material.fromType('Color', { color: col });
+  const mat = obsMat(col);
   for (const part of o.geom){
     const top = part.map(c => [c[0], c[1], (c[2] ?? o.top) + GEOID]);
     if (o.kind === 'line' && top.length > 1)
@@ -880,6 +903,25 @@ setInterval(() => {
     return Math.hypot(ax - cx, ay - cy) - Math.hypot(bx - cx, by - cy); });
   obsQueue.push(...want); pumpObs();
 }, 2500);
+// Speicher begrenzen: Kacheln weit ausserhalb des Laderadius wieder entfernen
+setInterval(() => {
+  const f = focusPoint(); if (!f || !obs.length) return;
+  const keep = obsR * 2.5 * 1000, cx = f[0], cy = f[1];
+  const kx = 111320 * Math.cos(C.Math.toRadians(cy));
+  let drop = 0;
+  for (const [k, v] of cells){
+    if (v !== 'ok') continue;
+    const [ix, iy] = k.split(',').map(Number), mx = (ix + 0.5) * CELL, my = (iy + 0.5) * CELL;
+    if (Math.hypot((mx - cx) * kx, (my - cy) * 111320) > keep){ cells.delete(k); drop++; }
+  }
+  if (!drop) return;
+  for (let i = obs.length - 1; i >= 0; i--){
+    const o = obs[i]; if (o.ntm) continue;
+    const c = o.geom[0][0];
+    if (!cells.has(Math.floor(c[0] / CELL) + ',' + Math.floor(c[1] / CELL))){ obsIds.delete(o.id); obs.splice(i, 1); }
+  }
+  redrawObs();
+}, 15000);
 $('obsOn').checked = obsOn;
 $('obsOn').onchange = e => { obsOn = e.target.checked; CFG.obsOn = obsOn; saveCfg(); redrawObs(); };
 $('obsMin').value = obsMin; $('obsMinV').textContent = obsMin + ' m';
@@ -914,7 +956,7 @@ function attitude(kind, gsKt, vsFpm, turnDegS, rollGiven){
 function modelGfx(kind, colorFn, minPx){
   return { uri: MODELS[kind], minimumPixelSize: minPx, maximumScale: 4000, scale: 1,
     color: new C.CallbackProperty(colorFn, false), colorBlendMode: C.ColorBlendMode.MIX, colorBlendAmount: 0.55,
-    silhouetteColor: C.Color.BLACK.withAlpha(0.85), silhouetteSize: 1.5,
+    silhouetteColor: C.Color.BLACK.withAlpha(0.85), silhouetteSize: PHONE ? 0 : 1.5,
     distanceDisplayCondition: new C.DistanceDisplayCondition(0, 120000) };
 }
 
