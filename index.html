@@ -94,7 +94,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <p>Diese App ist ein privates Projekt. Karten, Lufträume, NOTAM/DABS, Hindernisse, Verkehr und Verfahren können unvollständig, veraltet oder falsch sein. Nicht für Flugvorbereitung oder Navigation verwenden – massgebend sind AIP, VFR-Manual, NOTAM und DABS.</p>
     <button id="gateOk" onclick="document.getElementById('gate').remove()">Verstanden</button>
     <button class="lnk" onclick="document.getElementById('rights').style.display='flex'">Quellen &amp; Rechte</button>
-    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.1</div>
+    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.4</div>
   </div>
 </div>
 <div id="rights" role="dialog" aria-modal="true" aria-labelledby="rightsT" onclick="if(event.target===this)this.style.display='none'">
@@ -110,9 +110,9 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <ul>
       <li>openAIP (optional, eigener API-Key): © <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a>, CC BY-NC 4.0</li>
       <li>VFR-Verfahren, Meldepunkte, Platzfrequenzen: © <a href="https://www.openflightmaps.org" target="_blank" rel="noopener">open flightmaps association</a> – indikativ, nicht als primäre Navigationsquelle; Fehler bitte an OFMA melden</li>
-      <li>SHV-FSVL Luftraum-API: nur mit schriftlicher Zustimmung des SHV – standardmässig deaktiviert</li>
+      <li>SHV-FSVL Luftraum-API und DABS-Archiv: nur mit schriftlicher Zustimmung des SHV – Freigabe durch den Administrator</li>
       <li>NOTAM: FAA NOTAM API bzw. ICAO API Data Service – gemäss deren Nutzungsbedingungen</li>
-      <li>DABS: nur aus einer selbst hinterlegten, berechtigten Quelle; © Skyguide</li>
+      <li>DABS: © Skyguide; bezogen über das DABS-Archiv des SHV (nach Freigabe) oder eine selbst hinterlegte, berechtigte Quelle</li>
       <li>Selbst gezeichnete oder importierte Verfahren: Verantwortung beim Nutzer</li>
     </ul>
     <h3>Verkehr (ADS-B)</h3>
@@ -189,7 +189,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <select id="aspSrc">
       <option value="openaip">openAIP (Klassen, LS-R/LS-D – API-Key nötig)</option>
       <option value="bazl">BAZL geo.admin (ohne Klassen und LS-R/LS-D)</option>
-      <option value="shv">SHV-Airspace (nur mit schriftlicher Zustimmung SHV)</option>
+      <option value="shv" disabled>SHV-Airspace (nur mit Zustimmung SHV – gesperrt)</option>
     </select>
     <div id="oaBox" style="display:none;margin-top:6px"><input type="text" id="oaKey" placeholder="openAIP API-Key" autocomplete="off"></div>
     <button id="aspLoad" style="width:100%;margin-top:6px">Lufträume laden</button>
@@ -222,6 +222,9 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
       <option value="live">airplanes.live</option>
     </select>
     <div style="margin-top:6px">Radius <span class="val" id="trfRV">25 NM</span><input type="range" id="trfR" min="5" max="100" step="5" value="25"></div>
+    <div style="margin-top:6px">Abfrage-Intervall
+      <select id="trfInt"><option value="5">alle 5 s (nur mit aktivem GPS)</option><option value="10">alle 10 s</option><option value="15">alle 15 s (Standard)</option><option value="30">alle 30 s</option></select></div>
+    <div class="st">Ohne GPS wird höchstens alle 30 s abgefragt, im Hintergrund gar nicht. Spart Netlify-Credits.</div>
     <input type="text" id="ownHex" placeholder="Eigene ICAO-Hex ausblenden (z. B. 4b1801)" autocomplete="off" style="margin-top:6px">
     <div class="st" id="trfSt">–</div>
   </div>
@@ -271,7 +274,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   </div>
   <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
   <button onclick="document.getElementById('rights').style.display='flex'" style="width:100%">Quellen &amp; Rechte</button>
-  <div class="st">App-Version 5.1</div>
+  <div class="st">App-Version 5.4</div>
   <div class="st" id="who">–</div>
   <div class="st">Daten: © swisstopo, BAZL · Lufträume © openAIP · ADS-B © adsb.lol (ODbL) / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
 </div>
@@ -311,13 +314,22 @@ const dKey = n => new URL('__data/' + n + '.json', location.href).href;
 async function dataPut(n, obj){ if (!hasCache) return; const body = JSON.stringify(obj); const c = await caches.open('smm-data');
   await c.put(dKey(n), new Response(body, { headers: { 'Content-Type': 'application/json' } })); }
 async function dataGet(n){ if (!hasCache) return null; try { const c = await caches.open('smm-data'); const r = await c.match(dKey(n)); return r ? await r.json() : null; } catch(e){ return null; } }
-const APP_VERSION = '5.1';
+const APP_VERSION = '5.4';
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
     .then(r => { r.update(); setInterval(() => r.update(), 30 * 60000); }).catch(e => console.warn('SW', e));
   let reloaded = false;   // neue Version aktiv -> einmal neu laden
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded){ reloaded = true; location.reload(); } });
+}
+// SHV-Freigabe (vom Admin gesetzt) anwenden
+function applyShv(on){
+  const was = !!CFG.shvOk; CFG.shvOk = on;
+  const opt = document.querySelector('#aspSrc option[value="shv"]');
+  if (opt){ opt.disabled = !on; opt.textContent = on ? 'SHV-Airspace (Klassen, LS-R/LS-D) – freigegeben' : 'SHV-Airspace (nur mit Zustimmung SHV – gesperrt)'; }
+  if (on && !was && !CFG.srcManual && CFG.src !== 'shv' && !CFG.oaKey){ CFG.src = 'shv'; $('aspSrc').value = 'shv'; saveCfg(); loadSpaces(); loadDabs(); return; }
+  if (!on && CFG.src === 'shv'){ CFG.src = CFG.oaKey ? 'openaip' : 'bazl'; $('aspSrc').value = CFG.src; CFG.shvPurged2 = false; saveCfg(); loadSpaces(); return; }
+  if (on !== was){ saveCfg(); loadDabs(); }
 }
 // Zugriff melden (nur online) und Benutzer anzeigen
 setTimeout(async () => {
@@ -328,6 +340,7 @@ setTimeout(async () => {
     if (r.status === 401){ location.reload(); return; }
     const j = await r.json();
     try { const reg = await navigator.serviceWorker?.ready; reg?.active?.postMessage({ type: 'precache' }); } catch(e){}
+    applyShv(!!j.shv);
     if (el) el.innerHTML = `Angemeldet als <b>${esc(j.user)}</b> · <a href="/__logout">Abmelden</a>` +
       (j.admin ? ` · <a href="/__admin">Administration</a>` + (j.pending ? ` <span class="dabs">${esc(j.pending)} Antrag${j.pending > 1 ? 'e' : ''} offen</span>` : '') : '');
     if (j.admin && j.pending) $('alerts').insertAdjacentHTML('afterbegin', `<div class="al i" style="pointer-events:auto">${esc(j.pending)} Zugangsantrag offen – <a href="/__admin" style="color:#fff">prüfen</a></div>`);
@@ -594,6 +607,17 @@ function clearSpaces(){ for (const s of spaces) for (const e of s.ent) viewer.en
 function centroid(r){ let x = 0, y = 0; for (const c of r){ x += c[0]; y += c[1]; } return [x / r.length, y / r.length]; }
 
 const SUA = new Set(['R', 'DNG', 'TRA', 'P']);
+// Einheitlicher Label-Stil: dunkler Hintergrund, Text in aufgehellter Kategoriefarbe, keine Kontur
+const LFONT = '600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+const LBG = C.Color.fromCssColorString('#0b0f14').withAlpha(0.78);
+const lighten = (css, f = 0.45) => C.Color.lerp(C.Color.fromCssColorString(css), C.Color.WHITE, f, new C.Color());
+const cut = (t, n = 26) => (t = String(t || '')).length > n ? t.slice(0, n - 1) + '…' : t;
+function limShort(l){
+  if (l.ref === 'GND') return 'GND';
+  if (l.ref === 'NOTAM') return 'NOTAM';
+  if (l.ref === 'STD' && l.fl) return l.ft >= 66000 ? 'UNL' : 'FL' + pad3(l.ft / 100);
+  return Math.round(l.ft) + (l.ref === 'AGL' ? ' AGL' : l.ref === 'STD' ? ' STD' : '');
+}
 // Status von LS-R/LS-D/TRA: aktiv (DABS/NOTAM oder permanent), inaktiv (laut geladenem DABS), unbekannt (kein DABS)
 function stateOf(s){
   if (!SUA.has(s.cat)) return '';
@@ -638,21 +662,25 @@ function buildSpace(s){
   if (big){
     const [cx, cy] = centroid(big);
     const lh = Math.min(lo < 0 ? (s.gndM ?? 600) + 300 : lo + 150, up);
-    const pre = act ? '▲ AKTIV' + (s.dabsAct ? ' (DABS)' : '') + ' · ' : ina ? 'inaktiv · ' : s.state === 'unknown' ? '? Status offen (DABS fehlt) · ' : '';
-    const head = pre + (s.cls ? s.cls + ' · ' : '') + (s.name || s.kind) + (s.hx ? ' (HX)' : '') + (s.timeTxt ? '\n' + s.timeTxt : '');
+    const pre = act ? '▲ ' : ina ? 'inaktiv · ' : s.state === 'unknown' ? '? ' : '';
+    const nm = s.kind === 'NOTAM' ? s.nid + ' ' + cut(SUBJ[s.ntm && s.ntm.subj] || '', 16) : cut(s.name || s.kind);
+    const head = pre + (s.cls ? s.cls + ' · ' : '') + nm + (s.hx ? ' HX' : '') + (s.kind === 'NOTAM' && s.ntm && isFinite(s.ntm.end) ? '  bis ' + fmtZ(s.ntm.end).slice(-5) : '');
     const lab = viewer.entities.add({ position: C.Cartesian3.fromDegrees(cx, cy, lh), label: {
-      text: lblText(s, head), font: ina ? '500 12px sans-serif' : '700 14px sans-serif',
-      fillColor: ina ? C.Color.fromCssColorString('#b8c2cc') : C.Color.WHITE,
-      outlineColor: C.Color.BLACK, outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, showBackground: true,
-      backgroundColor: ina ? C.Color.BLACK.withAlpha(0.35) : col.withAlpha(act ? 0.92 : 0.75), horizontalOrigin: C.HorizontalOrigin.CENTER,
-      distanceDisplayCondition: new C.DistanceDisplayCondition(0, ina ? 18000 : 50000), scaleByDistance: new C.NearFarScalar(2000, 1, 50000, 0.65),
+      text: lblText(s, head), font: LFONT, style: C.LabelStyle.FILL, showBackground: true,
+      backgroundPadding: new C.Cartesian2(8, 5),
+      fillColor: ina ? C.Color.fromCssColorString('#9aa6b2') : act ? C.Color.WHITE : lighten(CATS[s.cat].col),
+      backgroundColor: act ? C.Color.fromCssColorString('#c81e1e').withAlpha(0.92) : ina ? LBG.withAlpha(0.45) : LBG,
+      horizontalOrigin: C.HorizontalOrigin.CENTER, verticalOrigin: C.VerticalOrigin.CENTER,
+      distanceDisplayCondition: new C.DistanceDisplayCondition(0, ina ? 18000 : 50000), scaleByDistance: new C.NearFarScalar(3000, 1, 50000, 0.8),
       disableDepthTestDistance: 3000 } });
     lab._space = s; lab._isLabel = true; lab._head = head; s.ent.push(lab);
+    lab._lp = () => act || s.cat === 'NTM' ? 80 : s._inside ? 75 : ina ? 10 : s.state === 'unknown' ? 58 :
+      s.kind === 'CTR' || s.cat === 'CTR' ? 62 : s.kind === 'TMA' || s.cat === 'TMA' ? 56 : s.cat === 'FIZ' || s.cat === 'RMZ' ? 52 : 45;
     s.cx = cx; s.cy = cy;
   }
 }
 const freqTxt = s => s.freq ? ((s.cs ? s.cs + ' ' : '') + s.freq).trim() : '';
-function lblText(s, head){ return head + '\n' + s.loTxt + ' – ' + s.upTxt + (DC.freq && s.freq ? '\n' + freqTxt(s) : ''); }
+function lblText(s, head){ return head + '\n' + limShort(s.lo) + ' – ' + limShort(s.up) + (DC.freq && s.freq ? '\n' + cut(freqTxt(s), 28) : ''); }
 let ddcAsp = null;
 function bandOK(s){
   if (!DC.band || !own.valid || s.state === 'active' || s.cat === 'NTM') return true;
@@ -727,11 +755,12 @@ async function loadSpaces(){
   $('aspSt').textContent = note + `${spaces.length} Lufträume (${used.toUpperCase()})` +
     (used === 'bazl' ? ' – ohne Klassen und ohne LS-R/LS-D' : '') + '. Antippen für Details.';
 }
-if (CFG.src === 'shv' && !CFG.shvOk){ CFG.src = CFG.oaKey ? 'openaip' : 'bazl'; saveCfg(); }   // SHV vorerst deaktiviert
+if (CFG.src === 'shv' && !CFG.shvOk){ CFG.src = CFG.oaKey ? 'openaip' : 'bazl'; saveCfg(); }   // SHV nur mit Freigabe
+if (CFG.shvOk){ const o = document.querySelector('#aspSrc option[value="shv"]'); if (o){ o.disabled = false; o.textContent = 'SHV-Airspace (Klassen, LS-R/LS-D) – freigegeben'; } }
 $('aspSrc').value = CFG.src || (CFG.oaKey ? 'openaip' : 'bazl');
 $('oaKey').value = CFG.oaKey || '';
 $('oaBox').style.display = $('aspSrc').value === 'openaip' ? 'block' : 'none';
-$('aspSrc').onchange = () => { $('oaBox').style.display = $('aspSrc').value === 'openaip' ? 'block' : 'none'; };
+$('aspSrc').onchange = () => { CFG.srcManual = true; $('oaBox').style.display = $('aspSrc').value === 'openaip' ? 'block' : 'none'; };
 $('aspLoad').onclick = loadSpaces;
 $('lbl').checked = showLabels;
 $('lbl').onchange = e => { showLabels = e.target.checked; CFG.lbl = showLabels; saveCfg(); refreshSpaces(); };
@@ -956,13 +985,13 @@ async function pollTraffic(){
             distanceDisplayCondition: new C.DistanceDisplayCondition(120000, 1e7),
             rotation: new C.CallbackProperty(() => -C.Math.toRadians(a.d.track || 0), false),
             color: new C.CallbackProperty(() => a.col || C.Color.CYAN, false), disableDepthTestDistance: Number.POSITIVE_INFINITY },
-          label: { text: new C.CallbackProperty(() => a.txt || '', false), font: '700 14px ui-monospace,monospace', showBackground: true,
-            backgroundColor: C.Color.BLACK.withAlpha(0.55),
-            fillColor: new C.CallbackProperty(() => a.col || C.Color.CYAN, false), outlineColor: C.Color.BLACK, outlineWidth: 3,
-            style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, 34), disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          label: { text: new C.CallbackProperty(() => a.txt || '', false), font: '700 13px ui-monospace,Menlo,monospace', showBackground: true,
+            backgroundColor: LBG, backgroundPadding: new C.Cartesian2(6, 4),
+            fillColor: new C.CallbackProperty(() => a.col || C.Color.CYAN, false),
+            style: C.LabelStyle.FILL, pixelOffset: new C.Cartesian2(0, 36), disableDepthTestDistance: Number.POSITIVE_INFINITY,
             distanceDisplayCondition: new C.DistanceDisplayCondition(0, 150000) }
         });
-        a.ent._trf = a;
+        a.ent._trf = a; a.ent._lp = () => a.threat ? 100 + a.threat * 10 : 40; a.ent._want = true;
         // Lotlinie zum Boden (Höhenbezug)
         a.drop = viewer.entities.add({ polyline: { width: 1.5, arcType: C.ArcType.NONE,
           material: new C.ColorMaterialProperty(new C.CallbackProperty(() => (a.col || C.Color.CYAN).withAlpha(0.55), false)),
@@ -985,9 +1014,9 @@ async function pollTraffic(){
       a.d = d; a.t = now; a.alt = trfAltFt(d);
       const k = acKind(d); if (k !== a.kind){ a.kind = k; a.ent.model.uri = MODELS[k]; }
     }
-    for (const [hex, a] of traffic) if (!seen.has(hex) && now - a.t > 60000){ removeTrf(a); traffic.delete(hex); }
+    for (const [hex, a] of traffic) if (!seen.has(hex) && now - a.t > Math.max(60000, trfDelay() * 3)){ removeTrf(a); traffic.delete(hex); }
     styleTraffic();
-    $('trfSt').textContent = `${seen.size} Flugzeuge in ${r} NM (${prov}, ${how}) · ${new Date().toLocaleTimeString('de-CH')}`;
+    $('trfSt').textContent = `${seen.size} Flugzeuge in ${r} NM (${prov}, ${how}) · ${new Date().toLocaleTimeString('de-CH')} · alle ${trfDelay() / 1000} s`;
   } catch(e){
     $('trfSt').textContent = `ADS-B nicht erreichbar: ${e.message || e}. Bei „Failed to fetch“ blockiert der Anbieter den Browser – Function-Deploy prüfen.`;
   }
@@ -1039,19 +1068,32 @@ function styleTraffic(){
       pass = a.threat > 0 || (a.dist < r && Math.abs(a.da) < b);
       lbl = a.threat > 0 || a.dist < (DC.trf === 'near' ? 10 : 5) * NM;
     }
-    if (a.ent){ a.ent.show = pass; a.ent.label.show = lbl; }
+    if (a.ent){ a.ent.show = pass; a.ent._want = lbl; }
     if (a.vec) a.vec.show = pass; if (a.drop) a.drop.show = pass;
     a.col = col;
   }
 }
+// Abfrage-Intervall: gewählter Wert nur mit aktivem GPS, sonst mindestens 30 s
+function trfDelay(){
+  const sel = Number(CFG.trfInt) || 15, gps = src === 'gps' && own.valid;
+  return (gps ? sel : Math.max(sel, 30)) * 1000;
+}
+async function trfLoop(){
+  if (!trfOn) return;
+  if (!document.hidden) await pollTraffic();
+  clearTimeout(trfTimer); trfTimer = setTimeout(trfLoop, trfDelay());
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && trfOn){ clearTimeout(trfTimer); trfLoop(); } });
 function setTrf(on){
   trfOn = on; CFG.trfOn = on; saveCfg(); $('trfOn').checked = on;
-  clearInterval(trfTimer); trfTimer = null;
-  if (on){ pollTraffic(); trfTimer = setInterval(pollTraffic, 5000); }
+  clearTimeout(trfTimer); trfTimer = null;
+  if (on){ trfLoop(); }
   else { for (const a of traffic.values()) removeTrf(a); traffic.clear(); $('trfSt').textContent = 'Aus'; }
 }
 if (CFG.trfProv === 'fi') CFG.trfProv = 'lol';
 $('trfProv').value = CFG.trfProv || 'lol';
+$('trfInt').value = String(CFG.trfInt || 15);
+$('trfInt').onchange = e => { CFG.trfInt = Number(e.target.value); saveCfg(); if (trfOn){ clearTimeout(trfTimer); trfTimer = setTimeout(trfLoop, trfDelay()); } };
 $('trfProv').onchange = e => { CFG.trfProv = e.target.value; saveCfg(); pollTraffic(); };
 $('trfR').value = CFG.trfR || 25; $('trfRV').textContent = $('trfR').value + ' NM';
 $('trfR').oninput = e => { $('trfRV').textContent = e.target.value + ' NM'; CFG.trfR = Number(e.target.value); saveCfg(); };
@@ -1138,13 +1180,14 @@ function situation(){
   styleTraffic();
   const altFt = (own.altM - GEOID) / FT, gndFt = own.gndM !== undefined ? (own.gndM - GEOID) / FT : 0;
   const inside = [], above = [], below = [], alerts = [];
+  for (const s of spaces) s._inside = false;
   const look = Number($('look').value);
   for (const s of spaces){
     if (!CATS[s.cat].on || s.cat === 'FIR' || s.cat === 'AWY') continue;
     const lo = limFt(s.lo, gndFt, false), up = limFt(s.up, gndFt, true);
     const lat = inSpace(s, own.lon, own.lat);
     if (lat){
-      if (altFt >= lo && altFt <= up) inside.push(s);
+      if (altFt >= lo && altFt <= up){ inside.push(s); s._inside = true; }
       else if (altFt < lo) above.push({ s, d: lo - altFt });
       else below.push({ s, d: altFt - up });
     }
@@ -1339,14 +1382,15 @@ async function loadAds(){
     const e = viewer.entities.add({ position: C.Cartesian3.fromDegrees(a.lon, a.lat, a.elevM + GEOID + 5),
       billboard: { image: AD_ICON, width: 26, height: 26, disableDepthTestDistance: 2000,
         distanceDisplayCondition: new C.DistanceDisplayCondition(0, 150000) },
-      label: { text: adLbl(a), font: '700 13px sans-serif', fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK,
-        outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(0, -24), disableDepthTestDistance: 2000,
-        distanceDisplayCondition: new C.DistanceDisplayCondition(0, DC.ad || 1), show: DC.ad > 0 } });
-    e._ad = a; adEnts.push(e);
+      label: { text: adLbl(a), font: LFONT, fillColor: C.Color.WHITE, style: C.LabelStyle.FILL, showBackground: true, backgroundColor: LBG,
+        backgroundPadding: new C.Cartesian2(7, 4), pixelOffset: new C.Cartesian2(0, -26), disableDepthTestDistance: 2000,
+        distanceDisplayCondition: new C.DistanceDisplayCondition(0, DC.ad || 1) } });
+    e._ad = a; e._lp = 50; e._want = DC.ad > 0; e._near = adLbl; adEnts.push(e);
   }
   assignAdFreqs();
 }
-function adLbl(a){ const f = (a.freqs || [])[0]; return (a.icao ? a.icao + ' ' : '') + a.name + (DC.freq && f ? '\n' + f.n + ' ' + f.f : ''); }
+function adLbl(a){ const f = (a.freqs || [])[0]; return (a.icao ? a.icao + ' ' : '') + cut(a.name, 22) + (DC.freq && f ? '\n' + cut(f.n, 18) + ' ' + f.f : ''); }
+const adFar = a => a.icao || cut(a.name, 12);
 // Platzfrequenzen: openAIP (falls Key) sonst aus Luftraumdaten (CTR/Platzzone/RMZ/FIZ mit Rufname)
 let oaFreq = null;
 async function loadOaFreqs(){
@@ -1376,7 +1420,7 @@ function assignAdFreqs(){
     }
     a.freqs = fr;
   }
-  for (const e of adEnts){ e.label.text = adLbl(e._ad); }
+  for (const e of adEnts){ e._txt = null; }
 }
 const nearestAd = (lon, lat) => { let b = null; for (const a of ads){ const [d] = distBrg(lon, lat, a.lon, a.lat); if (!b || d < b.d) b = { a, d }; } return b; };
 loadAds().then(loadOaFreqs);
@@ -1407,13 +1451,15 @@ function buildProc(f){
   const p = f.properties || {}, g = f.geometry || {}, typ = p.typ || 'Route', col = C.Color.fromCssColorString(PTYP[typ] || '#ffd400');
   const alt = procAltFt(f), hM = alt != null ? alt * FT + GEOID : null, out = [];
   const lbl = `${typ}${p.icao ? ' ' + p.icao : ''}${p.name ? ' · ' + p.name : ''}${alt != null ? ' · ' + Math.round(alt) + ' ft' : ''}`;
-  const lab = { text: lbl, font: '700 13px sans-serif', fillColor: C.Color.BLACK, showBackground: true, backgroundColor: col.withAlpha(0.9),
-    pixelOffset: new C.Cartesian2(0, -22), disableDepthTestDistance: 5000, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 40000) };
+  const lbl2 = `${p.icao ? p.icao + ' ' : ''}${cut(p.name || typ, 24)}${alt != null ? '\n' + typ + ' ' + Math.round(alt) + ' ft' : '\n' + typ}`;
+  const lab = { text: lbl2, font: LFONT, fillColor: lighten(PTYP[typ] || '#ffd400', 0.1), style: C.LabelStyle.FILL, showBackground: true, backgroundColor: LBG,
+    backgroundPadding: new C.Cartesian2(7, 4), pixelOffset: new C.Cartesian2(0, -22), disableDepthTestDistance: 5000, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 30000) };
   if (g.type === 'Point'){
     const [lon, lat] = g.coordinates;
     out.push(viewer.entities.add({ position: C.Cartesian3.fromDegrees(lon, lat, hM ?? 0),
       billboard: { image: p.mand === false ? RP_ICON2 : RP_ICON, width: 22, height: 22, heightReference: hM == null ? C.HeightReference.CLAMP_TO_GROUND : C.HeightReference.NONE, disableDepthTestDistance: 5000 },
-      label: Object.assign({}, lab, { text: (p.name || 'Meldepunkt') + (alt != null ? ' ' + Math.round(alt) + ' ft' : ''), backgroundColor: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.9),
+      label: Object.assign({}, lab, { text: cut(p.name || 'Meldepunkt', 18) + (alt != null ? ' ' + Math.round(alt) : ''), fillColor: C.Color.fromCssColorString('#ff9de9'),
+        distanceDisplayCondition: new C.DistanceDisplayCondition(0, 20000),
         heightReference: hM == null ? C.HeightReference.CLAMP_TO_GROUND : C.HeightReference.NONE }) }));
   } else {
     let cs = procCoords(g); if (cs.length < 2) return out;
@@ -1437,7 +1483,7 @@ function buildProc(f){
     out.push(viewer.entities.add({ position: C.Cartesian3.fromDegrees(cs[0][0], cs[0][1], hM ?? 0),
       label: Object.assign({}, lab, { heightReference: hM == null ? C.HeightReference.CLAMP_TO_GROUND : C.HeightReference.NONE }) }));
   }
-  for (const e of out) e._proc = f;
+  for (const e of out){ e._proc = f; if (e.label){ e._lp = g.type === 'Point' ? 30 : 35; e._want = true; } }
   return out;
 }
 function renderProcs(){
@@ -1672,6 +1718,40 @@ $('recAuto').onchange = e => { CFG.recAuto = e.target.checked; saveCfg(); };
 addEventListener('pagehide', () => { if (rec) saveRec(false); });
 loadTrkIdx(); loadProcFile(); loadOfm(false);
 
+// ---------- Label-Kollisionsvermeidung ----------
+// Alle 300 ms: sichtbare Labels nach Priorität platzieren, überlappende niedrigere ausblenden
+const _sc = new C.Cartesian2(), _cp = new C.Cartesian3();
+function labelLayout(){
+  const t = viewer.clock.currentTime, cam = viewer.camera.positionWC, dir = viewer.camera.directionWC;
+  const W = scene.canvas.clientWidth, Hh = scene.canvas.clientHeight, cands = [];
+  for (const e of viewer.entities.values){
+    if (!e.label || e._lp === undefined) continue;
+    const want = e.show && (e._want === undefined || e._want) && (!e._isLabel || (showLabels && DC.asp > 0));
+    if (!want){ if (e._shown !== false){ e.label.show = false; e._shown = false; } continue; }
+    const p = e.position && e.position.getValue(t, _cp); if (!p){ continue; }
+    const dx = p.x - cam.x, dy = p.y - cam.y, dz = p.z - cam.z, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const ddc = e.label.distanceDisplayCondition && e.label.distanceDisplayCondition.getValue(t);
+    if ((dx * dir.x + dy * dir.y + dz * dir.z) <= 0 || (ddc && (dist > ddc.far || dist < ddc.near))){ if (e._shown !== false){ e.label.show = false; e._shown = false; } continue; }
+    if (e._ad){ const tx = dist < 20000 ? e._near(e._ad) : adFar(e._ad); if (e._txt !== tx){ e.label.text = tx; e._txt = tx; } }
+    const sc = C.SceneTransforms.worldToWindowCoordinates(scene, p, _sc); if (!sc || sc.x < -150 || sc.y < -80 || sc.x > W + 150 || sc.y > Hh + 80){ if (e._shown !== false){ e.label.show = false; e._shown = false; } continue; }
+    const txt = String(e.label.text.getValue(t) || ''), lines = txt.split('\n');
+    const k = dist > 3000 ? Math.max(0.8, 1 - (dist - 3000) / 47000 * 0.2) : 1;
+    const w = (Math.max(...lines.map(l => l.length)) * 7.4 + 16) * k, h = (lines.length * 16 + 10) * k;
+    const off = e.label.pixelOffset ? e.label.pixelOffset.getValue(t) : null, ox = off ? off.x : 0, oy = off ? off.y : 0;
+    const cx = sc.x + ox, cy = sc.y + oy - (e._isLabel ? 0 : h / 2 - 8);
+    cands.push({ e, pr: typeof e._lp === 'function' ? e._lp() : e._lp, dist, x0: cx - w / 2 - 3, x1: cx + w / 2 + 3, y0: cy - h / 2 - 2, y1: cy + h / 2 + 2 });
+  }
+  cands.sort((a, b) => b.pr - a.pr || a.dist - b.dist);
+  const placed = [];
+  for (const c of cands){
+    const hit = c.pr < 100 && placed.some(p => c.x0 < p.x1 && c.x1 > p.x0 && c.y0 < p.y1 && c.y1 > p.y0);
+    if (!hit) placed.push(c);
+    if (c.e._shown !== !hit){ c.e.label.show = !hit; c.e._shown = !hit; }
+  }
+}
+setInterval(() => { try { labelLayout(); } catch(e){} }, 300);
+viewer.camera.moveEnd?.addEventListener(() => { try { labelLayout(); } catch(e){} });
+
 // ---------- Declutter ----------
 const DCF = { dcBand: 'band', dcAsp: 'asp', dcAd: 'ad', dcTrf: 'trf', dcObs: 'obs', dcInact: 'inact', dcFreq: 'freq' };
 function dcToUi(){
@@ -1682,7 +1762,7 @@ function dcToUi(){
 function dcApply(){
   CFG.dc = DC; saveCfg(); dcToUi();
   refreshVis(); redrawObs(); styleTraffic();
-  for (const e of adEnts){ e.label.show = DC.ad > 0; e.label.distanceDisplayCondition = new C.DistanceDisplayCondition(0, DC.ad || 1); e.label.text = adLbl(e._ad); }
+  for (const e of adEnts){ e._want = DC.ad > 0; e.label.distanceDisplayCondition = new C.DistanceDisplayCondition(0, DC.ad || 1); e._txt = null; }
 }
 for (const [id, k] of Object.entries(DCF)) $(id).onchange = e => {
   const el = e.target; DC[k] = el.type === 'checkbox' ? el.checked : (isNaN(+el.value) ? el.value : +el.value); dcApply(); };
@@ -1911,6 +1991,7 @@ function setSrc(k){
   ['Gps','Demo','Off'].forEach(n => $('src' + n).classList.toggle('on', n.toLowerCase() === k));
   if (gpsWatch !== null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
   lastAlt = null; own.vs = 0;
+  if (trfOn){ clearTimeout(trfTimer); trfTimer = setTimeout(trfLoop, 2000); }   // Intervall an GPS-Status anpassen
   if (k === 'gps'){
     if (!navigator.geolocation){ $('aspSt').textContent = 'Kein GPS im Browser.'; return; }
     gpsWatch = navigator.geolocation.watchPosition(pos => {
@@ -2169,9 +2250,23 @@ async function loadDabs(){
   $('dabsSt').textContent = 'Lade DABS ' + d + ' …';
   try {
     if (!window.pdfjsLib) throw new Error('PDF-Leser fehlt');
-    const r = await fetchT('/.netlify/functions/dabs?date=' + d, {}, 40000);
-    if (!r.ok){ const j = await r.json().catch(() => ({})); throw new Error(j.error || ('HTTP ' + r.status)); }
-    const buf = await r.arrayBuffer();
+    let r = null, buf = null, direct = '';
+    if (CFG.shvOk){
+      const ymd = d.slice(2).replace(/-/g, '');
+      for (const v of [6, 5, 4, 3, 2, 1]){
+        try {
+          const u = `https://airspace.shv-fsvl.ch/dabs-archive/${ymd}/${v}`, rr = await fetchT(u, {}, 12000);
+          if (!rr.ok) continue;
+          const b = await rr.arrayBuffer();
+          if (b.byteLength > 1000 && new TextDecoder().decode(new Uint8Array(b, 0, 4)) === '%PDF'){ buf = b; direct = u; r = { headers: { get: k => k === 'X-DABS-Version' ? String(v) : k === 'X-DABS-Source' ? u : null } }; break; }
+        } catch(err){ break; }      // CORS/offline -> über den Server versuchen
+      }
+    }
+    if (!buf){
+      r = await fetchT('/.netlify/functions/dabs?date=' + d, {}, 40000);
+      if (!r.ok){ const j = await r.json().catch(() => ({})); throw new Error(j.error || ('HTTP ' + r.status)); }
+      buf = await r.arrayBuffer();
+    }
     const text = await pdfText(buf.slice(0));
     const meta = { date: d, version: r.headers.get('X-DABS-Version') || '?', fetched: Date.now(), srcUrl: r.headers.get('X-DABS-Source') || 'custom' };
     dabs = parseDabs(text, meta); dabsBuf = buf;

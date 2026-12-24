@@ -29,6 +29,7 @@ async function pbkdf2(pw, salt){
 function same(a, b){ a = String(a); b = String(b); if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ustore = () => getStore('users');
+const getSettings = async () => (await getStore('settings').get('app', { type: 'json' }).catch(() => null)) || { shv: false };
 
 // Benutzer laden: fest (Umgebungsvariable) oder beantragt (Blobs). key = geheimer Teil für die Cookie-Signatur
 async function getUser(u){
@@ -95,6 +96,7 @@ async function listUsers(){
   return recs;
 }
 async function adminPage(url, me, msg){
+  const set = await getSettings();
   const store = getStore('access-log'), days = Math.min(Number(url.searchParams.get('tage')) || 14, 180), fu = (url.searchParams.get('user') || '').toLowerCase();
   const keys = [];
   for (let d = 0; d < days; d++){
@@ -111,10 +113,14 @@ async function adminPage(url, me, msg){
   const fmt = t => t ? new Date(t).toLocaleString('de-CH', { timeZone: 'Europe/Zurich' }) : '–';
   const act = (u, a, label, cls = '') => `<form class="i" method="post" action="/__admin"><input type="hidden" name="u" value="${esc(u)}"><input type="hidden" name="act" value="${a}"><button class="${cls}" ${a === 'delete' || a === 'reject' ? `onclick="return confirm('${label}: ${esc(u)}?')"` : ''}>${label}</button></form>`;
   const EV = { login: '<span class="ok">Anmeldung</span>', start: 'App-Start', logout: 'Abmeldung', 'login-fehler': '<span class="bad">Fehlversuch</span>', 'login-wartend': 'Anmeldung (nicht freigegeben)',
-    antrag: '<b>Antrag</b>', freigabe: '<span class="ok">Freigabe</span>', abgelehnt: 'Abgelehnt', gesperrt: '<span class="bad">Gesperrt</span>', entsperrt: 'Entsperrt', geloescht: 'Gelöscht' };
+    antrag: '<b>Antrag</b>', freigabe: '<span class="ok">Freigabe</span>', abgelehnt: 'Abgelehnt', gesperrt: '<span class="bad">Gesperrt</span>', entsperrt: 'Entsperrt', geloescht: 'Gelöscht', 'shv-ein': 'SHV-Daten freigegeben', 'shv-aus': 'SHV-Daten gesperrt' };
   const ST = { active: '<span class="ok">aktiv</span>', blocked: '<span class="bad">gesperrt</span>', pending: 'wartet' };
   const rows = recs.filter(r => !fu || r.user === fu);
   return shell('Administration', `<h1>Administration</h1><p><a href="/">← zur App</a> · angemeldet als ${esc(me)}</p>${msg ? `<p class="ok">${esc(msg)}</p>` : ''}
+<h3>Einstellungen</h3><div class="card"><form method="post" action="/__admin"><input type="hidden" name="act" value="settings">
+<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="shv" value="1" ${set.shv ? 'checked' : ''} style="width:auto;margin:0">
+SHV-Daten freigeben (Luftraum-API mit Klassen/LS-R/LS-D und DABS-PDF) – nur mit schriftlicher Zustimmung des SHV</label>
+<button class="g" type="submit" style="margin-top:8px">Speichern</button></form><small class="n">Aktuell: ${set.shv ? '<span class="ok">freigegeben</span>' + (set.by ? ' durch ' + esc(set.by) + ', ' + esc(fmt(set.at)) : '') : 'gesperrt'}. Gilt sofort für alle Benutzer.</small></div>
 <h3>Offene Anträge (${pend.length})</h3>${pend.length ? pend.map(u => `<div class="card"><b>${esc(u.user)}</b> · beantragt ${esc(fmt(u.created))}<br>„${esc(u.note)}“<br>
 <small class="n">${esc(device(u.ua))}${u.geo ? ' · ' + esc(u.geo) : ''} · IP ${esc(u.ip)}</small><br>${act(u.user, 'approve', 'Akzeptieren', 'g')} ${act(u.user, 'reject', 'Ablehnen')}</div>`).join('') : '<p class="n">Keine offenen Anträge.</p>'}
 <h3>Benutzer</h3><div class="wrap"><table><tr><th>Benutzer</th><th>Status</th><th>Freigegeben</th><th>Zuletzt</th><th>Gerät / Ort</th><th></th></tr>
@@ -184,13 +190,20 @@ export default async (req, context) => {
     await log(context, req, url.searchParams.get('ev') === 'start' ? 'start' : 'ping', user, { dev: (url.searchParams.get('dev') || '').slice(0, 40), v: (url.searchParams.get('v') || '').slice(0, 12) });
     let pending = 0;
     if (isAdmin) pending = (await listUsers()).filter(x => x.status === 'pending').length;
-    return new Response(JSON.stringify({ user, admin: isAdmin, pending }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    const set = await getSettings();
+    return new Response(JSON.stringify({ user, admin: isAdmin, pending, shv: !!set.shv }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
 
   if (p === '/__admin'){
     if (!isAdmin) return shell('Kein Zugriff', '<p>Nur für Administratoren. <a href="/">Zur App</a></p>', 403);
     if (req.method === 'POST'){
       const f = await req.formData(), u = String(f.get('u') || '').toLowerCase(), a = String(f.get('act') || ''), st = ustore();
+      if (a === 'settings'){
+        const shv = f.get('shv') === '1';
+        await getStore('settings').setJSON('app', { shv, by: user, at: new Date().toISOString() });
+        await log(context, req, shv ? 'shv-ein' : 'shv-aus', user, { by: user });
+        return adminPage(url, user, shv ? 'SHV-Daten sind freigegeben.' : 'SHV-Daten sind gesperrt.');
+      }
       const rec = envUsers()[u] ? null : await st.get(u, { type: 'json' }).catch(() => null);
       let msg = '';
       if (!rec) msg = 'Benutzer nicht gefunden oder fest hinterlegt.';

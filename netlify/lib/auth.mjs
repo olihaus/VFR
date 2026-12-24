@@ -30,3 +30,5 @@ export async function authorized(req){
   return sig === await hmac(rec.key + '|' + secret(), u + '|' + exp) ? u : null;
 }
 export const denied = () => new Response(JSON.stringify({ error: 'Nicht angemeldet' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+
+export const settings = async () => (await getStore('settings').get('app', { type: 'json' }).catch(() => null)) || { shv: false };

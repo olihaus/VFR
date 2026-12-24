@@ -1,13 +1,14 @@
-import { authorized, denied } from '../lib/auth.mjs';
+import { authorized, denied, settings } from '../lib/auth.mjs';
 // Netlify Function: aktuelles DABS-PDF holen (neueste verfügbare Version des Tages)
 // Aufruf: /.netlify/functions/dabs?date=2026-12-17
 // Optional: DABS_URL_TEMPLATE, z. B. "https://example/dabs/{yymmdd}/{v}" ({yyyy},{mm},{dd},{yymmdd},{v})
-// Keine Standardquelle: nur eine selbst hinterlegte, berechtigte Quelle (Rechte beachten)
-const SOURCES = [process.env.DABS_URL_TEMPLATE].filter(Boolean);
+// Quellen: eigene (DABS_URL_TEMPLATE) und – nur nach Freigabe durch den Admin (Zustimmung SHV) – das DABS-Archiv des SHV
+const SHV_TPL = 'https://airspace.shv-fsvl.ch/dabs-archive/{yymmdd}/{v}';
 
 export default async (req) => {
   if (!(await authorized(req))) return denied();
-  if (!SOURCES.length) return new Response(JSON.stringify({ error: 'Keine DABS-Quelle konfiguriert (DABS_URL_TEMPLATE in Netlify setzen).' }),
+  const SOURCES = [process.env.DABS_URL_TEMPLATE, (await settings()).shv ? SHV_TPL : null].filter(Boolean);
+  if (!SOURCES.length) return new Response(JSON.stringify({ error: 'Keine DABS-Quelle freigegeben (Admin: SHV-Daten freigeben oder DABS_URL_TEMPLATE setzen).' }),
     { status: 501, headers: { 'Content-Type': 'application/json' } });
   const url = new URL(req.url);
   const d = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('date') || '')
