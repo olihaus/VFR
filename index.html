@@ -112,7 +112,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <p>Diese App ist ein privates Projekt. Karten, Lufträume, NOTAM/DABS, Hindernisse, Verkehr und Verfahren können unvollständig, veraltet oder falsch sein. Nicht für Flugvorbereitung oder Navigation verwenden – massgebend sind AIP, VFR-Manual, NOTAM und DABS.</p>
     <button id="gateOk" onclick="document.getElementById('gate').remove()">Verstanden</button>
     <button class="lnk" onclick="document.getElementById('rights').style.display='flex'">Quellen &amp; Rechte</button>
-    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.5</div>
+    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.6</div>
   </div>
 </div>
 <div id="rights" role="dialog" aria-modal="true" aria-labelledby="rightsT" onclick="if(event.target===this)this.style.display='none'">
@@ -292,7 +292,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   </div>
   <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
   <button onclick="document.getElementById('rights').style.display='flex'" style="width:100%">Quellen &amp; Rechte</button>
-  <div class="st">App-Version 5.5</div>
+  <div class="st">App-Version 5.6</div>
   <div class="st" id="who">–</div>
   <div class="st">Daten: © swisstopo, BAZL · Lufträume © openAIP · ADS-B © adsb.lol (ODbL) / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
 </div>
@@ -332,7 +332,7 @@ const dKey = n => new URL('__data/' + n + '.json', location.href).href;
 async function dataPut(n, obj){ if (!hasCache) return; const body = JSON.stringify(obj); const c = await caches.open('smm-data');
   await c.put(dKey(n), new Response(body, { headers: { 'Content-Type': 'application/json' } })); }
 async function dataGet(n){ if (!hasCache) return null; try { const c = await caches.open('smm-data'); const r = await c.match(dKey(n)); return r ? await r.json() : null; } catch(e){ return null; } }
-const APP_VERSION = '5.5';
+const APP_VERSION = '5.6';
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
@@ -388,20 +388,68 @@ const DCP = {
 };
 DC = Object.assign({}, DCP.all, CFG.dc || {});
 
+// ---------- Start-Diagnose, Fehlerberichte, sicherer Modus ----------
+const BOOT_KEY = 'smm.boot';
+let BOOT = {}; try { BOOT = JSON.parse(localStorage.getItem(BOOT_KEY) || '{}'); } catch(e){}
+const _phoneUA = /iPhone|iPod|Android.+Mobile/.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 500;
+const crashedBefore = BOOT.step && BOOT.step !== 'ok' && Date.now() - (BOOT.t || 0) < 15 * 60000;
+const crashes = crashedBefore ? (BOOT.crashes || 0) + 1 : 0;
+let SAFE = false;
+try { SAFE = localStorage.getItem('smm.safe') === '1' || (crashes >= 1 && localStorage.getItem('smm.safe') !== '0'); } catch(e){}
+const _queue = [];
+function report(ev, msg){
+  _queue.push({ ev, msg: String(msg || '').slice(0, 600), v: APP_VERSION, safe: SAFE, t: Date.now() });
+  try { localStorage.setItem('smm.errq', JSON.stringify(_queue.slice(-10))); } catch(e){}
+  flushReports();
+}
+let _flushing = false;
+async function flushReports(){
+  if (_flushing || !navigator.onLine) return;
+  let q = []; try { q = JSON.parse(localStorage.getItem('smm.errq') || '[]'); } catch(e){}
+  if (!q.length) return;
+  _flushing = true;
+  try {
+    const r = await fetch('/__log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q.slice(-10)) });
+    if (r.ok){ _queue.length = 0; localStorage.removeItem('smm.errq'); }
+  } catch(e){}
+  _flushing = false;
+}
+function later(fn, ms, step){ setTimeout(() => { bootStep(step); try { const r = fn(); if (r && r.catch) r.catch(e => report('fehler', step + ': ' + (e.message || e))); } catch(e){ report('fehler', step + ': ' + (e.message || e)); } }, ms); }
+function bootStep(step){ BOOT = { step, t: Date.now(), v: APP_VERSION, crashes }; try { localStorage.setItem(BOOT_KEY, JSON.stringify(BOOT)); } catch(e){} }
+if (crashedBefore) report('absturz', `Letzter Start ${BOOT.v || '?'} endete bei Schritt „${BOOT.step}“ (Absturz ${crashes}×)${SAFE ? ' – starte im sicheren Modus' : ''}`);
+addEventListener('error', e => report('fehler', (e.message || 'Fehler') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')));
+addEventListener('unhandledrejection', e => report('fehler', 'Promise: ' + (e.reason && (e.reason.message || e.reason) || '?')));
+bootStep('viewer');
+setTimeout(() => { bootStep('ok'); try { if (localStorage.getItem('smm.safe') === '0') localStorage.removeItem('smm.safe'); } catch(e){} flushReports(); }, 20000);
+if (SAFE){
+  const b = document.createElement('div');
+  b.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0));z-index:9;background:#ffb400;color:#111;border-radius:8px;padding:8px 12px;font-weight:600;font-size:13px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 20px)';
+  b.innerHTML = 'Sicherer Modus: reduzierte Darstellung <button style="min-height:32px;padding:2px 10px" id="safeOff">Normal starten</button>';
+  document.body.appendChild(b);
+  b.querySelector('#safeOff').onclick = () => { try { localStorage.setItem('smm.safe', '0'); localStorage.removeItem(BOOT_KEY); } catch(e){} location.reload(); };
+}
+
 // ---------- Viewer ----------
 const viewer = new C.Viewer('map', {
   baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
   navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false,
-  infoBox: false, selectionIndicator: false, scene3DOnly: true
+  infoBox: false, selectionIndicator: false, scene3DOnly: true,
+  requestRenderMode: _phoneUA || SAFE, maximumRenderTimeChange: Infinity,
+  contextOptions: { webgl: { powerPreference: 'low-power', antialias: !(_phoneUA || SAFE) } }
 });
+viewer.scene.renderError?.addEventListener((sc, err) => report('fehler', 'Render: ' + (err && (err.message || err))));
+viewer.scene.canvas?.addEventListener?.('webglcontextlost', () => report('fehler', 'WebGL-Kontext verloren (Grafikspeicher)'), false);
 const scene = viewer.scene, globe = scene.globe;
 globe.baseColor = C.Color.fromCssColorString('#1b2530');
 globe.depthTestAgainstTerrain = true;
 // iPhone/kleine Geräte: weniger Grafikspeicher (iOS beendet Web-Apps bei zu hohem Verbrauch)
-const PHONE = /iPhone|iPod|Android.+Mobile/.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 500;
+const PHONE = _phoneUA || SAFE;
 globe.maximumScreenSpaceError = PHONE ? 2.6 : 1.6;
 globe.tileCacheSize = PHONE ? 80 : 400;
-if (PHONE){ viewer.targetFrameRate = 30; scene.fog.screenSpaceErrorFactor = 4; }
+if (PHONE){ viewer.targetFrameRate = 30; if (scene.fog) scene.fog.screenSpaceErrorFactor = 4; if (SAFE && scene.skyAtmosphere) scene.skyAtmosphere.show = false; }
+if (SAFE){ globe.maximumScreenSpaceError = 4; globe.tileCacheSize = 40; }
+// Render-on-Demand (Telefon): regelmässig neu zeichnen
+if (scene.requestRenderMode) setInterval(() => scene.requestRender(), 120);
 let terrainReady = false;
 C.CesiumTerrainProvider.fromUrl('https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/')
   .then(tp => { viewer.terrainProvider = tp; terrainReady = true; sampleAglSpaces(); })
@@ -790,7 +838,7 @@ $('cap').value = capFt; capLbl();
 $('cap').oninput = e => { capFt = Number(e.target.value); capLbl(); CFG.cap = capFt; saveCfg(); refreshSpaces(); };
 $('op').value = opacity * 100; $('opV').textContent = Math.round(opacity * 100) + '%';
 $('op').oninput = e => { opacity = e.target.value / 100; $('opV').textContent = e.target.value + '%'; CFG.op = Number(e.target.value); saveCfg(); refreshSpaces(); };
-loadSpaces();
+later(loadSpaces, 300, 'spaces');
 
 // ---------- Luftfahrthindernisse ----------
 const obsLines = scene.primitives.add(new C.PolylineCollection());
@@ -886,7 +934,7 @@ function focusPoint(){
   const g = C.Cartographic.fromCartesian(c);
   return [C.Math.toDegrees(g.longitude), C.Math.toDegrees(g.latitude)];
 }
-loadObsStore();
+later(() => { if (!PHONE || !navigator.onLine) return loadObsStore(); }, 2500, 'obstacles');
 setInterval(() => {
   if (!obsOn) return;
   const f = focusPoint(); if (!f) return;
@@ -954,6 +1002,7 @@ function attitude(kind, gsKt, vsFpm, turnDegS, rollGiven){
   return [pitch, clamp(roll, -45, 45)];
 }
 function modelGfx(kind, colorFn, minPx){
+  if (SAFE) return undefined;
   return { uri: MODELS[kind], minimumPixelSize: minPx, maximumScale: 4000, scale: 1,
     color: new C.CallbackProperty(colorFn, false), colorBlendMode: C.ColorBlendMode.MIX, colorBlendAmount: 0.55,
     silhouetteColor: C.Color.BLACK.withAlpha(0.85), silhouetteSize: PHONE ? 0 : 1.5,
@@ -1054,7 +1103,7 @@ async function pollTraffic(){
         traffic.set(hex, a);
       }
       a.d = d; a.t = now; a.alt = trfAltFt(d);
-      const k = acKind(d); if (k !== a.kind){ a.kind = k; a.ent.model.uri = MODELS[k]; }
+      const k = acKind(d); if (k !== a.kind){ a.kind = k; if (a.ent.model) a.ent.model.uri = MODELS[k]; }
     }
     for (const [hex, a] of traffic) if (!seen.has(hex) && now - a.t > Math.max(60000, trfDelay() * 3)){ removeTrf(a); traffic.delete(hex); }
     styleTraffic();
@@ -1142,7 +1191,7 @@ $('trfR').oninput = e => { $('trfRV').textContent = e.target.value + ' NM'; CFG.
 $('ownHex').value = CFG.ownHex || '';
 $('ownHex').onchange = e => { CFG.ownHex = e.target.value.trim(); saveCfg(); };
 $('trfOn').onchange = e => setTrf(e.target.checked);
-setTrf(trfOn);
+later(() => setTrf(trfOn), 4000, 'traffic');
 
 // ---------- Eigene Position ----------
 const trail = [];
@@ -1465,7 +1514,7 @@ function assignAdFreqs(){
   for (const e of adEnts){ e._txt = null; }
 }
 const nearestAd = (lon, lat) => { let b = null; for (const a of ads){ const [d] = distBrg(lon, lat, a.lon, a.lat); if (!b || d < b.d) b = { a, d }; } return b; };
-loadAds().then(loadOaFreqs);
+later(() => loadAds().then(loadOaFreqs), 1500, 'aerodromes');
 
 // VFR-Verfahren
 const PTYP = { Platzvolte: '#ffffff', Anflug: '#3ddc84', Abflug: '#4da3ff', Route: '#ffd400', Meldepunkt: '#ffffff' };
@@ -1758,7 +1807,7 @@ $('recBtn').onclick = () => rec ? recStop() : recStart();
 $('recAuto').checked = !!CFG.recAuto;
 $('recAuto').onchange = e => { CFG.recAuto = e.target.checked; saveCfg(); };
 addEventListener('pagehide', () => { if (rec) saveRec(false); });
-loadTrkIdx(); loadProcFile(); loadOfm(false);
+loadTrkIdx(); later(() => { if (!SAFE){ loadProcFile(); loadOfm(false); } }, 5000, 'procedures');
 
 // ---------- Label-Kollisionsvermeidung ----------
 // Alle 300 ms: sichtbare Labels nach Priorität platzieren, überlappende niedrigere ausblenden
@@ -2052,7 +2101,7 @@ function setSrc(k){
   if (k === 'off'){ own.valid = false; ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = false; $('alerts').innerHTML = ''; }
 }
 $('ownType').value = ownKind;
-$('ownType').onchange = e => { ownKind = e.target.value; CFG.ownType = ownKind; saveCfg(); ownEnt.model.uri = MODELS[ownKind]; };
+$('ownType').onchange = e => { ownKind = e.target.value; CFG.ownType = ownKind; saveCfg(); if (ownEnt.model) ownEnt.model.uri = MODELS[ownKind]; };
 $('srcGps').onclick = () => setSrc('gps'); $('srcDemo').onclick = () => setSrc('demo'); $('srcOff').onclick = () => setSrc('off');
 
 const ROUTE = [ // lon, lat, ft AMSL – Bern-Belp – Emmental – Zürich TMA – Zug – Brünig – Thun – Bern
@@ -2331,7 +2380,7 @@ $('dabsPdf').onclick = async () => {
   if (!buf){ $('dabsSt').textContent = 'Kein DABS-PDF geladen.'; return; }
   window.open(URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })), '_blank');
 };
-loadNotams(); loadDabs();
+later(() => { if (!SAFE){ loadNotams(); loadDabs(); } }, 7000, 'notam');
 setInterval(() => { if (navigator.onLine){ loadNotams(); loadDabs(); } else renderNotams(); }, 15 * 60000);
 setInterval(() => renderNotams(), 5 * 60000);
 

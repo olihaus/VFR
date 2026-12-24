@@ -58,7 +58,7 @@ async function log(context, req, ev, user, extra = {}){
   try {
     const store = getStore('access-log'), now = new Date();
     const geo = context.geo ? [context.geo.city, context.geo.country && context.geo.country.code].filter(Boolean).join(', ') : '';
-    const rec = { t: now.toISOString(), ev, user: user || '', ip: context.ip || '', geo, ua: req.headers.get('user-agent') || '', dev: extra.dev || '', v: extra.v || '', by: extra.by || '' };
+    const rec = { t: now.toISOString(), ev, user: user || '', ip: context.ip || '', geo, ua: req.headers.get('user-agent') || '', dev: extra.dev || '', v: extra.v || '', by: extra.by || '', msg: extra.msg || '' };
     const p = store.setJSON(`log/${rec.t.slice(0, 10)}/${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`, rec);
     if (context.waitUntil) context.waitUntil(p); else await p;
   } catch(e){ /* Protokoll darf den Zugang nie blockieren */ }
@@ -113,7 +113,7 @@ async function adminPage(url, me, msg){
   const fmt = t => t ? new Date(t).toLocaleString('de-CH', { timeZone: 'Europe/Zurich' }) : '–';
   const act = (u, a, label, cls = '') => `<form class="i" method="post" action="/__admin"><input type="hidden" name="u" value="${esc(u)}"><input type="hidden" name="act" value="${a}"><button class="${cls}" ${a === 'delete' || a === 'reject' ? `onclick="return confirm('${label}: ${esc(u)}?')"` : ''}>${label}</button></form>`;
   const EV = { login: '<span class="ok">Anmeldung</span>', start: 'App-Start', logout: 'Abmeldung', 'login-fehler': '<span class="bad">Fehlversuch</span>', 'login-wartend': 'Anmeldung (nicht freigegeben)',
-    antrag: '<b>Antrag</b>', freigabe: '<span class="ok">Freigabe</span>', abgelehnt: 'Abgelehnt', gesperrt: '<span class="bad">Gesperrt</span>', entsperrt: 'Entsperrt', geloescht: 'Gelöscht', 'shv-ein': 'SHV-Daten freigegeben', 'shv-aus': 'SHV-Daten gesperrt' };
+    antrag: '<b>Antrag</b>', freigabe: '<span class="ok">Freigabe</span>', abgelehnt: 'Abgelehnt', gesperrt: '<span class="bad">Gesperrt</span>', entsperrt: 'Entsperrt', geloescht: 'Gelöscht', 'shv-ein': 'SHV-Daten freigegeben', 'shv-aus': 'SHV-Daten gesperrt', absturz: '<span class="bad">Absturz</span>', fehler: '<span class="e">Fehler</span>' };
   const ST = { active: '<span class="ok">aktiv</span>', blocked: '<span class="bad">gesperrt</span>', pending: 'wartet' };
   const rows = recs.filter(r => !fu || r.user === fu);
   return shell('Administration', `<h1>Administration</h1><p><a href="/">← zur App</a> · angemeldet als ${esc(me)}</p>${msg ? `<p class="ok">${esc(msg)}</p>` : ''}
@@ -130,7 +130,7 @@ ${rest.sort((a, b) => a.user.localeCompare(b.user)).map(u => `<tr><td><a href="?
 <td>${u.env ? '' : (u.status === 'active' ? act(u.user, 'block', 'Sperren', 's') : act(u.user, 'unblock', 'Entsperren', 'g')) + ' ' + act(u.user, 'delete', 'Löschen')}</td></tr>`).join('')}</table></div>
 <h3>Zugriffe</h3><p>Zeitraum: ${[1, 7, 14, 30, 90, 180].map(d => `<a href="?tage=${d}${fu ? '&user=' + encodeURIComponent(fu) : ''}">${d} T</a>`).join(' · ')}${fu ? ` · Filter: ${esc(fu)} (<a href="?tage=${days}">alle</a>)` : ''}</p>
 <div class="wrap"><table><tr><th>Zeit</th><th>Benutzer</th><th>Ereignis</th><th>Gerät</th><th>Geräte-ID</th><th>IP</th><th>Ort</th><th>Version</th></tr>
-${rows.map(r => `<tr><td>${esc(fmt(r.t))}</td><td>${esc(r.user || '–')}</td><td>${EV[r.ev] || esc(r.ev)}${r.by ? ' <small class="n">durch ' + esc(r.by) + '</small>' : ''}</td><td title="${esc(r.ua)}">${esc(device(r.ua))}</td>
+${rows.map(r => `<tr><td>${esc(fmt(r.t))}</td><td>${esc(r.user || '–')}</td><td>${EV[r.ev] || esc(r.ev)}${r.by ? ' <small class="n">durch ' + esc(r.by) + '</small>' : ''}${r.msg ? '<br><small class="n">' + esc(r.msg) + '</small>' : ''}</td><td title="${esc(r.ua)}">${esc(device(r.ua))}</td>
 <td>${esc((r.dev || '').slice(0, 8))}</td><td>${esc(r.ip)}</td><td>${esc(r.geo)}</td><td>${esc(r.v)}</td></tr>`).join('')}</table></div>
 <p class="n">${rows.length} Einträge${keys.length > 600 ? ' (neueste 600)' : ''}. Geräte-ID: zufällige Kennung, die die App beim ersten Start auf dem Gerät speichert. Protokolle werden nach 180 Tagen gelöscht.</p>`);
 }
@@ -186,6 +186,12 @@ export default async (req, context) => {
   }
   const isAdmin = admins().includes(user);
 
+  if (p === '/__log' && req.method === 'POST'){
+    let list = []; try { list = JSON.parse((await req.text()).slice(0, 8000)); } catch(err){}
+    for (const it of (Array.isArray(list) ? list : []).slice(0, 10))
+      await log(context, req, it.ev === 'absturz' ? 'absturz' : 'fehler', user, { v: String(it.v || '').slice(0, 12), msg: String(it.msg || '').slice(0, 600) + (it.safe ? ' [sicherer Modus]' : '') });
+    return new Response('{}', { headers: { 'Content-Type': 'application/json' } });
+  }
   if (p === '/__ping'){
     await log(context, req, url.searchParams.get('ev') === 'start' ? 'start' : 'ping', user, { dev: (url.searchParams.get('dev') || '').slice(0, 40), v: (url.searchParams.get('v') || '').slice(0, 12) });
     let pending = 0;
