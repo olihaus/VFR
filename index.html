@@ -25,6 +25,10 @@ button.on{background:var(--acc);color:#001018;border-color:var(--acc);font-weigh
 .cell b{display:block;font:700 26px/1.1 ui-monospace,Menlo,monospace;color:var(--acc)}
 .cell span{font-size:11px;color:var(--mut)}
 b.low{color:var(--red)!important}
+#cockpit{position:absolute;inset:0;pointer-events:none;display:none}
+#cockpit.on{display:block}
+#cockpit svg{width:100%;height:100%}
+#panelInst{position:absolute;left:50%;bottom:calc(6px + env(safe-area-inset-bottom,0));transform:translateX(-50%);width:min(640px,calc(100% - 16px));height:auto;aspect-ratio:5/1}
 #alerts{position:absolute;top:calc(80px + env(safe-area-inset-top,0));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;pointer-events:none;width:min(560px,calc(100% - 20px))}
 .al{padding:7px 12px;border-radius:6px;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 .al.r{background:#c81e1e;color:#fff}.al.a{background:#ffb400;color:#111}.al.i{background:#1f6fff;color:#fff}
@@ -112,7 +116,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <p>Diese App ist ein privates Projekt. Karten, Lufträume, NOTAM/DABS, Hindernisse, Verkehr und Verfahren können unvollständig, veraltet oder falsch sein. Nicht für Flugvorbereitung oder Navigation verwenden – massgebend sind AIP, VFR-Manual, NOTAM und DABS.</p>
     <button id="gateOk" onclick="document.getElementById('gate').remove()">Verstanden</button>
     <button class="lnk" onclick="document.getElementById('rights').style.display='flex'">Quellen &amp; Rechte</button>
-    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.6</div>
+    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.8</div>
   </div>
 </div>
 <div id="rights" role="dialog" aria-modal="true" aria-labelledby="rightsT" onclick="if(event.target===this)this.style.display='none'">
@@ -159,6 +163,12 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   <div class="cell"><b id="vs">---</b><span>VS ft/min</span></div>
   <div class="cell"><b id="agl">-----</b><span>AGL ft</span></div>
 </div>
+<div id="cockpit"><svg viewBox="0 0 1000 600" preserveAspectRatio="none">
+  <path d="M0 0 L0 600 L60 600 L140 40 L0 0 Z M1000 0 L1000 600 L940 600 L860 40 L1000 0 Z" fill="#1b1d22" opacity=".92"/>
+  <path d="M0 0 L1000 0 L1000 18 Q500 46 0 18 Z" fill="#1b1d22" opacity=".92"/>
+  <path d="M0 600 L0 520 Q500 470 1000 520 L1000 600 Z" fill="#23262c" opacity=".95"/>
+  <path d="M490 40 L510 40 L506 470 L494 470 Z" fill="#1b1d22" opacity=".75"/>
+</svg><canvas id="panelInst" width="1000" height="200"></canvas></div>
 <div id="alerts"></div>
 <div id="net">ONLINE</div>
 <button id="dcBtn">◐ Declutter: Alles</button>
@@ -177,7 +187,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   </div>
   <div>
     <h3>Kamera</h3>
-    <div class="grp"><button id="camChase" class="on">Chase</button><button id="camTop">Top-down</button><button id="camFree">Frei</button></div>
+    <div class="grp"><button id="camChase" class="on">Chase</button><button id="camTop">Top-down</button><button id="camCock">Cockpit</button><button id="camFree">Frei</button></div>
     <div style="margin-top:6px">Distanz <span class="val" id="rngV">4 km</span><input type="range" id="rng" min="500" max="40000" step="250" value="4000"></div>
     <div>Neigung <span class="val" id="pitV">-20°</span><input type="range" id="pit" min="-89" max="-5" value="-20"></div>
   </div>
@@ -277,6 +287,12 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <div id="ntmList" style="max-height:260px;overflow:auto;margin-top:4px"></div>
   </div>
   <div>
+    <h3>Leistung</h3>
+    <label class="chk"><input type="checkbox" id="ecoOn">Sparmodus (weniger Akku &amp; Speicher)</label>
+    <label class="chk"><input type="checkbox" id="localOn">Gespeicherte Daten zuerst verwenden</label>
+    <div class="st">Sparmodus: 30 Bilder/s, nur bei Bewegung neu zeichnen, weniger Geländedetail, Verkehr als Symbole. Auf iPhones standardmässig an. „Laden“ bei den Lufträumen holt immer frische Daten. Mit gespeicherten Daten lädt die App Lufträume (bis 24 h alt), Flugplätze (bis 7 Tage) und Hindernisse aus dem Gerät statt aus dem Netz; am meisten bringt das mit heruntergeladenem Offline-Paket.</div>
+  </div>
+  <div>
     <h3>Offline-Paket Schweiz</h3>
     <select id="offPreset">
       <option value="k">Kompakt – ICAO bis z11, Gelände bis L11</option>
@@ -292,7 +308,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   </div>
   <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
   <button onclick="document.getElementById('rights').style.display='flex'" style="width:100%">Quellen &amp; Rechte</button>
-  <div class="st">App-Version 5.6</div>
+  <div class="st">App-Version 5.8</div>
   <div class="st" id="who">–</div>
   <div class="st">Daten: © swisstopo, BAZL · Lufträume © openAIP · ADS-B © adsb.lol (ODbL) / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
 </div>
@@ -332,7 +348,7 @@ const dKey = n => new URL('__data/' + n + '.json', location.href).href;
 async function dataPut(n, obj){ if (!hasCache) return; const body = JSON.stringify(obj); const c = await caches.open('smm-data');
   await c.put(dKey(n), new Response(body, { headers: { 'Content-Type': 'application/json' } })); }
 async function dataGet(n){ if (!hasCache) return null; try { const c = await caches.open('smm-data'); const r = await c.match(dKey(n)); return r ? await r.json() : null; } catch(e){ return null; } }
-const APP_VERSION = '5.6';
+const APP_VERSION = '5.8';
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
@@ -392,6 +408,8 @@ DC = Object.assign({}, DCP.all, CFG.dc || {});
 const BOOT_KEY = 'smm.boot';
 let BOOT = {}; try { BOOT = JSON.parse(localStorage.getItem(BOOT_KEY) || '{}'); } catch(e){}
 const _phoneUA = /iPhone|iPod|Android.+Mobile/.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 500;
+// Sparmodus (Standard auf Telefonen) und „gespeicherte Daten zuerst“
+const ECO = CFG.eco ?? _phoneUA, LOCAL = CFG.localFirst ?? true;
 const crashedBefore = BOOT.step && BOOT.step !== 'ok' && Date.now() - (BOOT.t || 0) < 15 * 60000;
 const crashes = crashedBefore ? (BOOT.crashes || 0) + 1 : 0;
 let SAFE = false;
@@ -434,8 +452,8 @@ const viewer = new C.Viewer('map', {
   baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
   navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false,
   infoBox: false, selectionIndicator: false, scene3DOnly: true,
-  requestRenderMode: _phoneUA || SAFE, maximumRenderTimeChange: Infinity,
-  contextOptions: { webgl: { powerPreference: 'low-power', antialias: !(_phoneUA || SAFE) } }
+  requestRenderMode: ECO || SAFE, maximumRenderTimeChange: Infinity,
+  contextOptions: { webgl: { powerPreference: 'low-power', antialias: !(ECO || SAFE) } }
 });
 viewer.scene.renderError?.addEventListener((sc, err) => report('fehler', 'Render: ' + (err && (err.message || err))));
 viewer.scene.canvas?.addEventListener?.('webglcontextlost', () => report('fehler', 'WebGL-Kontext verloren (Grafikspeicher)'), false);
@@ -443,7 +461,7 @@ const scene = viewer.scene, globe = scene.globe;
 globe.baseColor = C.Color.fromCssColorString('#1b2530');
 globe.depthTestAgainstTerrain = true;
 // iPhone/kleine Geräte: weniger Grafikspeicher (iOS beendet Web-Apps bei zu hohem Verbrauch)
-const PHONE = _phoneUA || SAFE;
+const PHONE = ECO || SAFE;
 globe.maximumScreenSpaceError = PHONE ? 2.6 : 1.6;
 globe.tileCacheSize = PHONE ? 80 : 400;
 if (PHONE){ viewer.targetFrameRate = 30; if (scene.fog) scene.fog.screenSpaceErrorFactor = 4; if (SAFE && scene.skyAtmosphere) scene.skyAtmosphere.show = false; }
@@ -803,7 +821,14 @@ async function loadSpaces(){
   CFG.src = src; CFG.oaKey = $('oaKey').value.trim(); saveCfg();
   $('aspSt').textContent = 'Lade …';
   let list, used = src, note = '';
-  try {
+  if (LOCAL && !loadSpaces.forced){
+    const c = await dataGet('spaces');
+    if (c && c.list && c.src === src && (c.src !== 'shv' || CFG.shvOk) && Date.now() - c.date < 24 * 3600e3){
+      list = c.list; note = `Gespeicherte Daten vom ${new Date(c.date).toLocaleString('de-CH')}. `;
+    }
+  }
+  loadSpaces.forced = false;
+  if (!list) try {
     list = src === 'shv' ? await loadSHV() : src === 'openaip' ? await loadOpenAIP(CFG.oaKey) : await loadBAZL();
     await dataPut('spaces', { src, date: Date.now(), list });
   } catch(e){
@@ -830,7 +855,7 @@ $('aspSrc').value = CFG.src || (CFG.oaKey ? 'openaip' : 'bazl');
 $('oaKey').value = CFG.oaKey || '';
 $('oaBox').style.display = $('aspSrc').value === 'openaip' ? 'block' : 'none';
 $('aspSrc').onchange = () => { CFG.srcManual = true; $('oaBox').style.display = $('aspSrc').value === 'openaip' ? 'block' : 'none'; };
-$('aspLoad').onclick = loadSpaces;
+$('aspLoad').onclick = () => { loadSpaces.forced = true; loadSpaces(); };
 $('lbl').checked = showLabels;
 $('lbl').onchange = e => { showLabels = e.target.checked; CFG.lbl = showLabels; saveCfg(); refreshSpaces(); };
 const capLbl = () => $('capV').textContent = capFt >= 10000 ? 'FL' + Math.round(capFt / 100) : capFt + ' ft';
@@ -841,43 +866,65 @@ $('op').oninput = e => { opacity = e.target.value / 100; $('opV').textContent = 
 later(loadSpaces, 300, 'spaces');
 
 // ---------- Luftfahrthindernisse ----------
-const obsLines = scene.primitives.add(new C.PolylineCollection());
-const obsPts = scene.primitives.add(new C.PointPrimitiveCollection());
-const obsLbl = scene.primitives.add(new C.LabelCollection());
+const obsRoot = scene.primitives.add(new C.PrimitiveCollection());   // je Kachel ein eigenes Grafikpaket
 const obs = [];                 // {id, type, h, top, geom:[[lon,lat,z]..][], kind:'pt'|'line', p}
-const obsIds = new Set(), cells = new Map();
+const obsIds = new Set(), cells = new Map(), cellObs = new Map(), cellGfx = new Map();
 const CELL = 0.05;
 let obsMin = CFG.obsMin ?? 25, obsR = CFG.obsR ?? (PHONE ? 6 : 10), obsOn = CFG.obsOn ?? true, obsQueue = [], obsActive = 0;
 const OCOL = C.Color.fromCssColorString('#ff2a2a'), OCOL2 = C.Color.fromCssColorString('#ffd400'), NCOL = C.Color.fromCssColorString('#ff7a00');
-
+const DDC_OBS = new C.DistanceDisplayCondition(0, 20000), DDC_OBSL = new C.DistanceDisplayCondition(0, 8000);
 const _mats = new Map();   // ein Material pro Farbe statt eines pro Hindernis
 const obsMat = col => { const k = col.toCssColorString(); if (!_mats.has(k)) _mats.set(k, C.Material.fromType('Color', { color: col })); return _mats.get(k); };
-function addObsGraphics(o){
+function addObsGraphics(o, lines, pts, lbl){
   if (o.h < Math.max(obsMin, DC.obs || 0) && !o.ntm) return;
   const col = o.ntm ? NCOL : o.h >= 100 ? OCOL2 : OCOL;
   const mat = obsMat(col);
   for (const part of o.geom){
     const top = part.map(c => [c[0], c[1], (c[2] ?? o.top) + GEOID]);
     if (o.kind === 'line' && top.length > 1)
-      obsLines.add({ positions: C.Cartesian3.fromDegreesArrayHeights(top.flat()), width: 3, material: mat, id: o });
+      lines.add({ positions: C.Cartesian3.fromDegreesArrayHeights(top.flat()), width: 3, material: mat, id: o, distanceDisplayCondition: DDC_OBS });
     for (const c of (o.kind === 'line' ? [top[0], top[top.length - 1]] : top)){
-      obsLines.add({ positions: C.Cartesian3.fromDegreesArrayHeights([c[0], c[1], c[2] - o.h, c[0], c[1], c[2]]), width: o.kind === 'line' ? 2 : 4, material: mat, id: o });
-      if (o.kind !== 'line') obsPts.add({ position: C.Cartesian3.fromDegrees(c[0], c[1], c[2]), color: col, pixelSize: 11, outlineColor: C.Color.BLACK, outlineWidth: 2, id: o });
+      lines.add({ positions: C.Cartesian3.fromDegreesArrayHeights([c[0], c[1], c[2] - o.h, c[0], c[1], c[2]]), width: o.kind === 'line' ? 2 : 4, material: mat, id: o, distanceDisplayCondition: DDC_OBS });
+      if (o.kind !== 'line') pts.add({ position: C.Cartesian3.fromDegrees(c[0], c[1], c[2]), color: col, pixelSize: 10, outlineColor: C.Color.BLACK, outlineWidth: 1.5, id: o, distanceDisplayCondition: DDC_OBS });
     }
     if (o.h >= 60 || o.ntm){
       const c = top[0];
-      obsLbl.add({ position: C.Cartesian3.fromDegrees(c[0], c[1], c[2] + 15), text: (o.ntm ? o.reg + ' ' : '') + Math.round(o.h) + ' m', font: '600 12px sans-serif',
-        fillColor: col, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE,
-        distanceDisplayCondition: new C.DistanceDisplayCondition(0, 12000), id: o });
+      lbl.add({ position: C.Cartesian3.fromDegrees(c[0], c[1], c[2] + 15), text: (o.ntm ? o.reg + ' ' : '') + Math.round(o.h) + ' m', font: '600 12px sans-serif',
+        fillColor: col, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, distanceDisplayCondition: DDC_OBSL, id: o });
     }
   }
 }
+function buildCellGfx(key){
+  const old = cellGfx.get(key); if (old){ obsRoot.remove(old); cellGfx.delete(key); }
+  const list = cellObs.get(key);
+  if (!obsOn || !list || !list.length) return;
+  const grp = new C.PrimitiveCollection();
+  const lines = grp.add(new C.PolylineCollection()), pts = grp.add(new C.PointPrimitiveCollection()), lbl = grp.add(new C.LabelCollection());
+  for (const o of list) addObsGraphics(o, lines, pts, lbl);
+  obsRoot.add(grp); cellGfx.set(key, grp);
+}
+function addObs(o, key){
+  if (obsIds.has(o.id)) return false;
+  obsIds.add(o.id); obs.push(o);
+  if (!cellObs.has(key)) cellObs.set(key, []);
+  cellObs.get(key).push(o);
+  return true;
+}
+function obsStatus(note){
+  $('obsSt').textContent = `${obs.filter(o => o.h >= obsMin).length} von ${obs.length} Hindernissen angezeigt (${cellGfx.size} Kacheln${note ? ', ' + note : ''})`;
+}
 function redrawObs(){
-  obsLines.removeAll(); obsPts.removeAll(); obsLbl.removeAll();
-  obsLines.show = obsPts.show = obsLbl.show = obsOn;
-  for (const o of obs) addObsGraphics(o);
-  const shown = obs.filter(o => o.h >= obsMin).length;
-  $('obsSt').textContent = `${shown} von ${obs.length} Hindernissen angezeigt (${cells.size} Kacheln geladen)`;
+  for (const k of [...cellGfx.keys()]) if (!cellObs.has(k)){ obsRoot.remove(cellGfx.get(k)); cellGfx.delete(k); }
+  for (const k of cellObs.keys()) buildCellGfx(k);
+  obsStatus();
+}
+// Hindernisse rund um einen Punkt (aktuelle Kachel und Nachbarn)
+function obsNear(pts){
+  const keys = new Set(['ntm']);
+  for (const [lon, lat] of pts){ const ix = Math.floor(lon / CELL), iy = Math.floor(lat / CELL);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) keys.add((ix + dx) + ',' + (iy + dy)); }
+  const out = []; for (const k of keys) for (const o of cellObs.get(k) || []) out.push(o);
+  return out;
 }
 function parseObs(f){
   const p = f.properties || f.attributes || {}, g = f.geometry || {};
@@ -901,23 +948,18 @@ async function loadObsStore(){
 }
 async function loadCell(key){
   if (obsStore){
-    for (const o of obsStore.get(key) || []){ if (obsIds.has(o.id)) continue; obsIds.add(o.id); obs.push(o); if (obsOn) addObsGraphics(o); }
-    cells.set(key, 'ok');
-    $('obsSt').textContent = `${obs.filter(o => o.h >= obsMin).length} von ${obs.length} Hindernissen angezeigt (Offline-Paket)`;
+    for (const o of obsStore.get(key) || []) addObs(o, key);
+    cells.set(key, 'ok'); buildCellGfx(key); obsStatus('Offline-Paket');
     return;
   }
   const [ix, iy] = key.split(',').map(Number);
   const x0 = ix * CELL, y0 = iy * CELL;
   try {
     const fs = await identifyAll('ch.bazl.luftfahrthindernis', `${x0},${y0},${x0 + CELL},${y0 + CELL}`, 4000);
-    for (const f of fs){
-      const o = parseObs(f); if (!o || obsIds.has(o.id)) continue;
-      obsIds.add(o.id); obs.push(o); if (obsOn) addObsGraphics(o);
-    }
-    cells.set(key, 'ok');
-  } catch(e){ cells.delete(key); $('obsSt').textContent = 'Hindernisse: ' + (e.message || e); }
-  const shown = obs.filter(o => o.h >= obsMin).length;
-  $('obsSt').textContent = `${shown} von ${obs.length} Hindernissen angezeigt (${[...cells.values()].filter(v => v === 'ok').length} Kacheln)`;
+    for (const f of fs){ const o = parseObs(f); if (o) addObs(o, key); }
+    cells.set(key, 'ok'); buildCellGfx(key);
+  } catch(e){ cells.delete(key); $('obsSt').textContent = 'Hindernisse: ' + (e.message || e); return; }
+  obsStatus();
 }
 function pumpObs(){
   while (obsActive < 3 && obsQueue.length){
@@ -934,7 +976,7 @@ function focusPoint(){
   const g = C.Cartographic.fromCartesian(c);
   return [C.Math.toDegrees(g.longitude), C.Math.toDegrees(g.latitude)];
 }
-later(() => { if (!PHONE || !navigator.onLine) return loadObsStore(); }, 2500, 'obstacles');
+later(() => { if (LOCAL || !navigator.onLine) return loadObsStore(); }, 2500, 'obstacles');
 setInterval(() => {
   if (!obsOn) return;
   const f = focusPoint(); if (!f) return;
@@ -963,12 +1005,14 @@ setInterval(() => {
     if (Math.hypot((mx - cx) * kx, (my - cy) * 111320) > keep){ cells.delete(k); drop++; }
   }
   if (!drop) return;
-  for (let i = obs.length - 1; i >= 0; i--){
-    const o = obs[i]; if (o.ntm) continue;
-    const c = o.geom[0][0];
-    if (!cells.has(Math.floor(c[0] / CELL) + ',' + Math.floor(c[1] / CELL))){ obsIds.delete(o.id); obs.splice(i, 1); }
+  for (const k of [...cellObs.keys()]){
+    if (k === 'ntm' || cells.has(k)) continue;
+    for (const o of cellObs.get(k)) obsIds.delete(o.id);
+    cellObs.delete(k);
+    const g = cellGfx.get(k); if (g){ obsRoot.remove(g); cellGfx.delete(k); }   // nur diese Kachel entfernen
   }
-  redrawObs();
+  obs.length = 0; for (const l of cellObs.values()) obs.push(...l);
+  obsStatus();
 }, 15000);
 $('obsOn').checked = obsOn;
 $('obsOn').onchange = e => { obsOn = e.target.checked; CFG.obsOn = obsOn; saveCfg(); redrawObs(); };
@@ -977,6 +1021,12 @@ $('obsMin').oninput = e => { obsMin = Number(e.target.value); $('obsMinV').textC
 $('obsMin').onchange = () => { CFG.obsMin = obsMin; saveCfg(); redrawObs(); };
 $('obsR').value = obsR; $('obsRV').textContent = obsR + ' km';
 $('obsR').oninput = e => { obsR = Number(e.target.value); $('obsRV').textContent = obsR + ' km'; CFG.obsR = obsR; saveCfg(); };
+
+// Linien nicht bei jedem Bild neu berechnen: Ergebnis für ms Millisekunden zwischenspeichern
+function slowCB(fn, ms){
+  let t = 0, v = [];
+  return new C.CallbackProperty(() => { const n = performance.now(); if (n - t > ms){ t = n; v = fn(); } return v; }, false);
+}
 
 // ---------- 3D-Modelle & Lage ----------
 const MODELS = { light: 'models/light.glb', jet: 'models/jet.glb', heli: 'models/heli.glb', glider: 'models/glider.glb' };
@@ -1071,9 +1121,9 @@ async function pollTraffic(){
           orientation: new C.CallbackProperty(() => { const d = a.d;
             const [pi, ro] = attitude(a.kind, d.gs || 0, d.baro_rate ?? d.geom_rate ?? 0, d.track_rate, d.roll);
             return orient(tpos(), d.track ?? d.true_heading ?? 0, pi, ro); }, false),
-          model: modelGfx(a.kind, () => a.col || C.Color.CYAN, 40),
+          model: ECO ? undefined : modelGfx(a.kind, () => a.col || C.Color.CYAN, 40),
           billboard: { image: planeSvg, width: 34, height: 34, alignedAxis: C.Cartesian3.UNIT_Z,
-            distanceDisplayCondition: new C.DistanceDisplayCondition(120000, 1e7),
+            distanceDisplayCondition: new C.DistanceDisplayCondition(ECO || SAFE ? 0 : 120000, 1e7),
             rotation: new C.CallbackProperty(() => -C.Math.toRadians(a.d.track || 0), false),
             color: new C.CallbackProperty(() => a.col || C.Color.CYAN, false), disableDepthTestDistance: Number.POSITIVE_INFINITY },
           label: { text: new C.CallbackProperty(() => a.txt || '', false), font: '700 13px ui-monospace,Menlo,monospace', showBackground: true,
@@ -1087,19 +1137,19 @@ async function pollTraffic(){
         a.drop = viewer.entities.add({ polyline: { width: 1.5, arcType: C.ArcType.NONE,
           material: new C.ColorMaterialProperty(new C.CallbackProperty(() => (a.col || C.Color.CYAN).withAlpha(0.55), false)),
           distanceDisplayCondition: new C.DistanceDisplayCondition(0, 40000),
-          positions: new C.CallbackProperty(() => { const p = trfPos(a), gh = globe.getHeight(C.Cartographic.fromDegrees(p[0], p[1]));
-            return gh === undefined ? [] : [C.Cartesian3.fromDegrees(p[0], p[1], p[2]), C.Cartesian3.fromDegrees(p[0], p[1], gh)]; }, false) } });
+          positions: slowCB(() => { const p = trfPos(a), gh = globe.getHeight(C.Cartographic.fromDegrees(p[0], p[1]));
+            return gh === undefined ? [] : [C.Cartesian3.fromDegrees(p[0], p[1], p[2]), C.Cartesian3.fromDegrees(p[0], p[1], gh)]; }, 1000) } });
         // Geschwindigkeitsvektor (60 s voraus)
         a.vec = viewer.entities.add({ polyline: { width: 3, arcType: C.ArcType.NONE,
           material: new C.ColorMaterialProperty(new C.CallbackProperty(() => (a.col || C.Color.CYAN).withAlpha(0.9), false)),
-          positions: new C.CallbackProperty(() => { const p = trfPos(a), d = a.d;
+          positions: slowCB(() => { const p = trfPos(a), d = a.d;
             if (!d.gs || d.track == null) return [];
             const [x, y] = move(p[0], p[1], d.track, d.gs / 1.94384 * 60), vs = d.baro_rate ?? d.geom_rate ?? 0;
-            return [C.Cartesian3.fromDegrees(p[0], p[1], p[2]), C.Cartesian3.fromDegrees(x, y, p[2] + vs * FT)]; }, false) } });
+            return [C.Cartesian3.fromDegrees(p[0], p[1], p[2]), C.Cartesian3.fromDegrees(x, y, p[2] + vs * FT)]; }, 250) } });
         // Linie zum engsten Annäherungspunkt (nur bei Konflikt)
         a.cpaEnt = viewer.entities.add({ polyline: { width: 3, arcType: C.ArcType.NONE,
           material: new C.PolylineDashMaterialProperty({ color: C.Color.fromCssColorString('#ff3030'), dashLength: 12 }),
-          positions: new C.CallbackProperty(() => a.cpaLine || [], false) } });
+          positions: slowCB(() => a.cpaLine || [], 250) } });
         traffic.set(hex, a);
       }
       a.d = d; a.t = now; a.alt = trfAltFt(d);
@@ -1198,23 +1248,27 @@ const trail = [];
 const arrowSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M32 4 L38 26 L60 36 L60 41 L38 36 L36 52 L44 58 L44 61 L32 58 L20 61 L20 58 L28 52 L26 36 L4 41 L4 36 L26 26 Z" fill="#ff4fd8" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>');
 const ownPos = () => own.valid ? C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM) : undefined;
 let ownKind = CFG.ownType || 'light';
+const OWNCOL = C.Color.fromCssColorString('#ff2fd0');
 const ownEnt = viewer.entities.add({ show: false, position: new C.CallbackProperty(ownPos, false),
   orientation: new C.CallbackProperty(() => { if (!own.valid) return undefined;
     const [pi, ro] = attitude(ownKind, own.gs, own.vs, own.turn || 0);
     return orient(ownPos(), own.trk, pi, ro); }, false),
-  model: modelGfx(ownKind, () => C.Color.fromCssColorString('#ff4fd8'), 56),
+  model: (() => { const m = modelGfx(ownKind, () => OWNCOL, PHONE ? 64 : 84);
+    if (m){ m.colorBlendAmount = 0.8; m.silhouetteColor = C.Color.WHITE; m.silhouetteSize = 2; } return m; })(),
+  // Punkt, der auch hinter Gelände sichtbar bleibt
+  point: { pixelSize: 9, color: C.Color.fromCssColorString('#ff4fd8'), outlineColor: C.Color.WHITE, outlineWidth: 2,
+    disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 120000) },
   billboard: { image: arrowSvg, width: 48, height: 48, alignedAxis: C.Cartesian3.UNIT_Z,
     distanceDisplayCondition: new C.DistanceDisplayCondition(120000, 1e7),
     rotation: new C.CallbackProperty(() => -C.Math.toRadians(own.trk), false), disableDepthTestDistance: Number.POSITIVE_INFINITY } });
 const dropLine = viewer.entities.add({ show: false, polyline: { width: 2.5, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.7),
-  positions: new C.CallbackProperty(() => own.valid ? [ownPos(), C.Cartesian3.fromDegrees(own.lon, own.lat, own.gndM ?? 0)] : [], false) } });
-const trailEnt = viewer.entities.add({ show: false, polyline: { width: 3, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.8),
-  positions: new C.CallbackProperty(() => trail, false) } });
+  positions: slowCB(() => own.valid ? [ownPos(), C.Cartesian3.fromDegrees(own.lon, own.lat, own.gndM ?? 0)] : [], 250) } });
+const trailEnt = viewer.entities.add({ show: false, polyline: { width: 3, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.8), positions: [] } });
 const predEnt = viewer.entities.add({ show: false, polyline: { width: 2,
   material: new C.PolylineDashMaterialProperty({ color: C.Color.WHITE.withAlpha(0.8), dashLength: 10 }),
-  positions: new C.CallbackProperty(() => { if (!own.valid) return [];
+  positions: slowCB(() => { if (!own.valid) return [];
     const t = Number($('look').value), [x, y] = move(own.lon, own.lat, own.trk, own.gs / 1.94384 * t);
-    return [ownPos(), C.Cartesian3.fromDegrees(x, y, own.altM + own.vs * FT * t / 60)]; }, false) } });
+    return [ownPos(), C.Cartesian3.fromDegrees(x, y, own.altM + own.vs * FT * t / 60)]; }, 250) } });
 
 let lastGnd = 0, lastAlt = null;
 function updateOwn(lon, lat, altM, trk, gsKt){
@@ -1228,7 +1282,7 @@ function updateOwn(lon, lat, altM, trk, gsKt){
   Object.assign(own, { lon, lat, altM, trk: (trk + 360) % 360, gs: gsKt, valid: true });
   ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = true;
   const p = C.Cartesian3.fromDegrees(lon, lat, altM), lp = trail[trail.length - 1];
-  if (!lp || C.Cartesian3.distance(lp, p) > 80){ trail.push(p); if (trail.length > 1500) trail.shift(); }
+  if (!lp || C.Cartesian3.distance(lp, p) > 80){ trail.push(p); if (trail.length > 1500) trail.shift(); trailEnt.polyline.positions = trail.slice(); }
   const h = globe.getHeight(C.Cartographic.fromDegrees(lon, lat));
   if (h !== undefined) own.gndM = h;
   else if (terrainReady && now - lastGnd > 2000){
@@ -1304,7 +1358,7 @@ function situation(){
   if ($('wObs').checked && obs.length){
     let best = null;
     const ahead = move(own.lon, own.lat, own.trk, Math.max(own.gs / 1.94384 * 30, 300));
-    for (const o of obs){
+    for (const o of obsNear([[own.lon, own.lat], ahead])){
       const topFt = o.top / FT;
       if (topFt < altFt - 500) continue;
       for (const part of o.geom){
@@ -1458,14 +1512,16 @@ const RP_ICON = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="30" heigh
 // Flugplätze + Heliports (BAZL)
 let ads = [];
 const adEnts = [];
-async function loadAds(){
+async function loadAds(force){
   let list = null;
-  try {
+  const cached = await dataGet('ads');
+  if (LOCAL && !force && cached && cached.date && Date.now() - cached.date < 7 * 864e5) list = cached.list;
+  if (!list) try {
     const fs = await identifyAll('ch.bazl.flugplaetze-heliports', '5.8,45.7,10.6,47.9', 2000);
     list = fs.map(f => { const p = f.properties || f.attributes || {}, c = f.geometry && f.geometry.coordinates;
       return c ? { icao: p.icao || '', name: p.name || '', elevM: Number(p.elevation) || 0, lon: c[0], lat: c[1], loc: p.location || '' } : null; }).filter(Boolean);
-    await dataPut('ads', list);
-  } catch(e){ list = await dataGet('ads'); }
+    await dataPut('ads', { date: Date.now(), list });
+  } catch(e){ list = cached ? (cached.list || cached) : null; }
   if (!list) return;
   ads = list;
   for (const e of adEnts) viewer.entities.remove(e); adEnts.length = 0;
@@ -1840,7 +1896,7 @@ function labelLayout(){
     if (c.e._shown !== !hit){ c.e.label.show = !hit; c.e._shown = !hit; }
   }
 }
-setInterval(() => { try { labelLayout(); } catch(e){} }, 300);
+setInterval(() => { try { labelLayout(); } catch(e){} }, 450);
 viewer.camera.moveEnd?.addEventListener(() => { try { labelLayout(); } catch(e){} });
 
 // ---------- Declutter ----------
@@ -2097,7 +2153,7 @@ function setSrc(k){
       updateOwn(c.longitude, c.latitude, c.altitude != null ? c.altitude : 1000 + GEOID, trk ?? own.trk, gs ?? 0);
     }, e => { $('alerts').innerHTML = `<div class="al a">GPS-Fehler: ${esc(e.message)}</div>`; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   }
-  if (k === 'demo'){ demoT = 0; trail.length = 0; }
+  if (k === 'demo'){ demoT = 0; trail.length = 0; trailEnt.polyline.positions = []; }
   if (k === 'off'){ own.valid = false; ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = false; $('alerts').innerHTML = ''; }
 }
 $('ownType').value = ownKind;
@@ -2228,9 +2284,11 @@ function setNtm(list){
   for (const s of list){ buildSpace(s); spaces.push(s); }
 }
 function setNtmObs(list){
-  for (let i = obs.length - 1; i >= 0; i--) if (obs[i].ntm){ obsIds.delete(obs[i].id); obs.splice(i, 1); }
-  for (const o of list){ obsIds.add(o.id); obs.push(o); }
-  redrawObs();
+  for (const o of cellObs.get('ntm') || []) obsIds.delete(o.id);
+  cellObs.delete('ntm');
+  for (const o of list) addObs(o, 'ntm');
+  obs.length = 0; for (const l of cellObs.values()) obs.push(...l);
+  buildCellGfx('ntm'); obsStatus();
 }
 function renderNotams(){
   if (!ntmParsed.length){ renderNtmList(); return; }
@@ -2384,6 +2442,11 @@ later(() => { if (!SAFE){ loadNotams(); loadDabs(); } }, 7000, 'notam');
 setInterval(() => { if (navigator.onLine){ loadNotams(); loadDabs(); } else renderNotams(); }, 15 * 60000);
 setInterval(() => renderNotams(), 5 * 60000);
 
+// ---------- Leistung ----------
+$('ecoOn').checked = ECO; $('localOn').checked = LOCAL;
+$('ecoOn').onchange = e => { CFG.eco = e.target.checked; saveCfg(); location.reload(); };
+$('localOn').onchange = e => { CFG.localFirst = e.target.checked; saveCfg(); location.reload(); };
+
 // ---------- Offline-Paket ----------
 const BB = [5.9, 45.8, 10.55, 47.85];
 const TERR = 'https://3d.geo.admin.ch/ch.swisstopo.terrain.3d/v1/';
@@ -2488,9 +2551,9 @@ async function downloadAll(){
     try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch(e){}
     const e = plan(), errs = [];
     $('offSt').textContent = 'Lufträume …';
-    await loadSpaces();
+    loadSpaces.forced = true; await loadSpaces();
     const sp = await dataGet('spaces');
-    $('offSt').textContent = 'NOTAM, DABS, open flightmaps …'; await loadNotams(); await loadDabs(); await loadOfm(true); await loadAds();
+    $('offSt').textContent = 'NOTAM, DABS, open flightmaps …'; await loadNotams(); await loadDabs(); await loadOfm(true); await loadAds(true);
     const ob = await downloadObstacles();
     if (ob.err) errs.push(ob.err + ' Hindernis-Gebiete');
     if (dl.abort) throw new Error('abgebrochen');
@@ -2539,14 +2602,70 @@ function netBadge(){
 }
 addEventListener('online', netBadge); addEventListener('offline', netBadge); netBadge();
 
+// ---------- Cockpit-Instrumente ----------
+function drawPanel(){
+  const cv = $('panelInst'), g = cv.getContext && cv.getContext('2d'); if (!g) return;
+  const W = 1000, H = 200, R0 = 86;
+  g.clearRect(0, 0, W, H);
+  const [pi, ro] = own.valid ? attitude(ownKind, own.gs, own.vs, own.turn || 0) : [0, 0];
+  const dial = (cx, title) => { g.save(); g.translate(cx, 100);
+    g.fillStyle = '#0c0d10'; g.strokeStyle = '#555'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#9aa'; g.font = '600 12px sans-serif'; g.textAlign = 'center'; g.fillText(title, 0, 60); };
+  const ticks = (n, from, span, long) => { g.strokeStyle = '#ddd';
+    for (let i = 0; i <= n; i++){ const a = from + span * i / n; g.lineWidth = i % long ? 1.5 : 3;
+      g.beginPath(); g.moveTo(Math.cos(a) * (R0 - 4), Math.sin(a) * (R0 - 4)); g.lineTo(Math.cos(a) * (R0 - (i % long ? 12 : 20)), Math.sin(a) * (R0 - (i % long ? 12 : 20))); g.stroke(); } };
+  const needle = (a, len, w, col) => { g.strokeStyle = col || '#fff'; g.lineWidth = w; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * len, Math.sin(a) * len); g.stroke(); };
+  const num = (t, y) => { g.fillStyle = '#fff'; g.font = '700 20px sans-serif'; g.textAlign = 'center'; g.fillText(t, 0, y); };
+  const gs = own.valid ? own.gs : 0, alt = own.valid ? own.altM / FT : 0, vs = own.valid ? own.vs : 0, hdg = own.valid ? own.trk : 0;
+  // Fahrt (GS)
+  dial(100, 'GS kt'); ticks(20, -Math.PI / 2, Math.PI * 1.8, 2);
+  needle(-Math.PI / 2 + Math.PI * 1.8 * Math.min(gs, 200) / 200, R0 - 16, 4); num(Math.round(gs), -22); g.restore();
+  // Künstlicher Horizont
+  g.save(); g.translate(300, 100); g.beginPath(); g.arc(0, 0, R0, 0, 7); g.clip();
+  g.rotate(-C.Math.toRadians(ro)); const py = pi * 3;
+  g.fillStyle = '#2f7fd6'; g.fillRect(-200, -200 + py, 400, 200); g.fillStyle = '#8a5a2b'; g.fillRect(-200, py, 400, 200);
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(-200, py); g.lineTo(200, py); g.stroke();
+  for (const p of [-20, -10, 10, 20]){ const y = py - p * 3, w = Math.abs(p) === 10 ? 22 : 34; g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.stroke(); }
+  g.restore();
+  g.save(); g.translate(300, 100); g.strokeStyle = '#ffd400'; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(-50, 0); g.lineTo(-18, 0); g.lineTo(-10, 8); g.moveTo(50, 0); g.lineTo(18, 0); g.lineTo(10, 8); g.stroke();
+  g.fillStyle = '#ffd400'; g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill();
+  g.strokeStyle = '#555'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R0, 0, 7); g.stroke(); g.restore();
+  // Höhenmesser
+  dial(500, 'ALT ft'); ticks(50, -Math.PI / 2, Math.PI * 2 - 0.001, 5);
+  needle(-Math.PI / 2 + Math.PI * 2 * ((alt % 1000) / 1000), R0 - 14, 4);
+  needle(-Math.PI / 2 + Math.PI * 2 * ((alt % 10000) / 10000), R0 - 40, 7, '#ccc');
+  num(Math.round(alt / 10) * 10, 34); g.restore();
+  // Variometer
+  dial(700, 'VS ft/min'); ticks(20, Math.PI * 0.6, Math.PI * 1.8, 5);
+  needle(Math.PI + Math.PI * 0.9 * Math.max(-2000, Math.min(2000, vs)) / 2000, R0 - 16, 4);
+  num((vs > 0 ? '+' : '') + Math.round(vs / 50) * 50, 34); g.restore();
+  // Kurs
+  dial(900, 'TRK'); g.rotate(-C.Math.toRadians(hdg));
+  for (let i = 0; i < 72; i++){ const a = i * 5 * Math.PI / 180 - Math.PI / 2; g.strokeStyle = '#ddd'; g.lineWidth = i % 6 ? 1.5 : 3;
+    const l = i % 6 ? 10 : 18; g.beginPath(); g.moveTo(Math.cos(a) * (R0 - 4), Math.sin(a) * (R0 - 4)); g.lineTo(Math.cos(a) * (R0 - 4 - l), Math.sin(a) * (R0 - 4 - l)); g.stroke();
+    if (i % 18 === 0){ g.save(); g.rotate(a + Math.PI / 2); g.fillStyle = '#fff'; g.font = '700 16px sans-serif'; g.textAlign = 'center'; g.fillText('NESW'[i / 18], 0, -R0 + 38); g.restore(); } }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.translate(900, 100);
+  g.fillStyle = '#ff2fd0'; g.beginPath(); g.moveTo(0, -30); g.lineTo(6, 6); g.lineTo(0, 2); g.lineTo(-6, 6); g.closePath(); g.fill();
+  num(String(Math.round(hdg) % 360).padStart(3, '0') + '°', 40); g.restore();
+}
+setInterval(() => { if (cam === 'cockpit') try { drawPanel(); } catch(e){} }, 100);
+
 // ---------- Kamera ----------
-let cam = 'chase', smHdg = null;
+let cam = 'chase', smHdg = null, smPi = 0, smRo = 0;
 function setCam(k){
   cam = k;
-  ['Chase','Top','Free'].forEach(n => $('cam' + n).classList.toggle('on', n.toLowerCase() === k));
-  if (k === 'free') viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
+  [['Chase','chase'],['Top','top'],['Cock','cockpit'],['Free','free']].forEach(([n, m]) => $('cam' + n).classList.toggle('on', m === k));
+  const ck = k === 'cockpit';
+  $('cockpit').classList.toggle('on', ck);
+  ownEnt.model && (ownEnt.model.show = !ck);
+  if (ownEnt.point) ownEnt.point.show = !ck;
+  dropLine.polyline.show = !ck;
+  if (viewer.camera.frustum) viewer.camera.frustum.fov = C.Math.toRadians(ck ? 80 : 60);
+  if (k === 'free' || ck) viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
 }
-$('camChase').onclick = () => setCam('chase'); $('camTop').onclick = () => setCam('top'); $('camFree').onclick = () => setCam('free');
+$('camChase').onclick = () => setCam('chase'); $('camTop').onclick = () => setCam('top'); $('camFree').onclick = () => setCam('free'); $('camCock').onclick = () => setCam('cockpit');
 $('rng').oninput = e => $('rngV').textContent = (e.target.value / 1000).toFixed(1).replace('.0', '') + ' km';
 $('pit').oninput = e => $('pitV').textContent = e.target.value + '°';
 $('toggle').onclick = () => $('panel').classList.toggle('hide');
@@ -2559,6 +2678,13 @@ scene.preRender.addEventListener(() => {
   if (!own.valid || cam === 'free') return;
   if (smHdg === null) smHdg = own.trk;
   const d = ((own.trk - smHdg + 540) % 360) - 180; smHdg = (smHdg + d * Math.min(1, dt * 3) + 360) % 360;
+  if (cam === 'cockpit'){
+    const [pi, ro] = attitude(ownKind, own.gs, own.vs, own.turn || 0);
+    smPi += (pi - smPi) * Math.min(1, dt * 2); smRo += (ro - smRo) * Math.min(1, dt * 2);
+    viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM + 1.5),
+      orientation: { heading: C.Math.toRadians(smHdg), pitch: C.Math.toRadians(smPi - 6), roll: C.Math.toRadians(smRo) } });
+    return;
+  }
   const tgt = C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM), range = Number($('rng').value);
   if (cam === 'chase') viewer.camera.lookAt(tgt, new C.HeadingPitchRange(C.Math.toRadians(smHdg), C.Math.toRadians(Number($('pit').value)), range));
   else viewer.camera.lookAt(tgt, new C.HeadingPitchRange(C.Math.toRadians(smHdg), C.Math.toRadians(-89.9), range * 2));
