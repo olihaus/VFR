@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1117">
 <style>
-:root{--bg:#0d1117;--panel:rgba(13,17,23,.9);--ink:#e6edf3;--mut:#8b98a5;--acc:#2fd3ff;--mag:#ff4fd8;--warn:#ffb400;--red:#ff4b4b;--ok:#3ddc84}
+:root{--bg:#0d1117;--panel:rgba(13,17,23,.9);--ink:#e6edf3;--mut:#8b98a5;--acc:#2fd3ff;--mag:#ff1f1f;--warn:#ffb400;--red:#ff4b4b;--ok:#3ddc84}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 #map{position:absolute;inset:0}
@@ -28,6 +28,7 @@ b.low{color:var(--red)!important}
 #cockpit{position:absolute;inset:0;pointer-events:none;display:none}
 #cockpit.on{display:block}
 #cockpit svg{width:100%;height:100%}
+#cockSt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom,0) + min(128px,calc((100vw - 16px)/5)));background:rgba(0,0,0,.55);color:#dde;font:600 12px sans-serif;padding:3px 10px;border-radius:6px;white-space:nowrap}
 #panelInst{position:absolute;left:50%;bottom:calc(6px + env(safe-area-inset-bottom,0));transform:translateX(-50%);width:min(640px,calc(100% - 16px));height:auto;aspect-ratio:5/1}
 #alerts{position:absolute;top:calc(80px + env(safe-area-inset-top,0));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;pointer-events:none;width:min(560px,calc(100% - 20px))}
 .al{padding:7px 12px;border-radius:6px;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.4)}
@@ -39,7 +40,12 @@ b.low{color:var(--red)!important}
 .tag{font:700 11px/1 ui-monospace,monospace;padding:3px 5px;border-radius:4px;color:#000;flex:none;min-width:22px;text-align:center}
 .lim{color:var(--mut);margin-left:auto;white-space:nowrap;font-family:ui-monospace,monospace;font-size:12px}
 #panel{position:absolute;top:calc(66px + env(safe-area-inset-top,0));right:10px;width:310px;max-height:calc(100% - 140px);overflow:auto;background:var(--panel);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+#panel{z-index:30}
 #panel.hide{display:none}
+#panel .sec-off{display:none!important}
+.chap{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:10px 12px}
+.chap b{font-size:15px}.chap span{font-size:11px;color:var(--mut);font-weight:400}
+.mback{display:flex;align-items:center;gap:8px}.mback b{font-size:15px}
 #panel h3{margin:0 0 4px;font-size:12px;color:var(--mut);font-weight:600}
 .grp{display:flex;flex-wrap:wrap;gap:6px}
 .grp button{flex:1 1 auto}
@@ -80,8 +86,8 @@ progress{accent-color:var(--acc);height:10px}
   #toggle{top:calc(54px + env(safe-area-inset-top,0));min-height:34px;padding:4px 12px}
   #alerts{top:calc(122px + env(safe-area-inset-top,0))}
   .al{font-size:12px;padding:5px 8px}
-  #panel{top:calc(94px + env(safe-area-inset-top,0));left:calc(6px + env(safe-area-inset-left,0));right:calc(6px + env(safe-area-inset-right,0));width:auto;
-    max-height:calc(100% - 104px - env(safe-area-inset-top,0) - env(safe-area-inset-bottom,0))}
+  #panel{z-index:30;background:rgba(13,17,23,.97);top:calc(122px + env(safe-area-inset-top,0));left:calc(6px + env(safe-area-inset-left,0));right:calc(6px + env(safe-area-inset-right,0));width:auto;
+    max-height:calc(100% - 132px - env(safe-area-inset-top,0) - env(safe-area-inset-bottom,0))}
   #asp{font-size:12px;padding:7px 9px;max-height:30vh;overflow:auto;right:calc(10px + env(safe-area-inset-right,0))}
   #edit{top:calc(122px + env(safe-area-inset-top,0))}
   #info{max-width:calc(100% - 16px)}
@@ -116,7 +122,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
     <p>Diese App ist ein privates Projekt. Karten, Lufträume, NOTAM/DABS, Hindernisse, Verkehr und Verfahren können unvollständig, veraltet oder falsch sein. Nicht für Flugvorbereitung oder Navigation verwenden – massgebend sind AIP, VFR-Manual, NOTAM und DABS.</p>
     <button id="gateOk" onclick="document.getElementById('gate').remove()">Verstanden</button>
     <button class="lnk" onclick="document.getElementById('rights').style.display='flex'">Quellen &amp; Rechte</button>
-    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.8</div>
+    <div style="color:#6b7783;font-size:11px;margin-top:4px">Version 5.9</div>
   </div>
 </div>
 <div id="rights" role="dialog" aria-modal="true" aria-labelledby="rightsT" onclick="if(event.target===this)this.style.display='none'">
@@ -168,7 +174,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   <path d="M0 0 L1000 0 L1000 18 Q500 46 0 18 Z" fill="#1b1d22" opacity=".92"/>
   <path d="M0 600 L0 520 Q500 470 1000 520 L1000 600 Z" fill="#23262c" opacity=".95"/>
   <path d="M490 40 L510 40 L506 470 L494 470 Z" fill="#1b1d22" opacity=".75"/>
-</svg><canvas id="panelInst" width="1000" height="200"></canvas></div>
+</svg><canvas id="panelInst" width="1000" height="200"></canvas><div id="cockSt"></div></div>
 <div id="alerts"></div>
 <div id="net">ONLINE</div>
 <button id="dcBtn">◐ Declutter: Alles</button>
@@ -308,7 +314,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
   </div>
   <div class="warn">Nicht für die Navigation zertifiziert, nur zur Orientierung. Massgebend sind AIP, ICAO-Karte, NOTAM und DABS. FL ohne QNH-Korrektur, Höhen ±50&nbsp;m. Der ADS-B-Verkehr aus dem Internet ist verzögert und unvollständig und ersetzt weder Ausguck noch TCAS/FLARM.</div>
   <button onclick="document.getElementById('rights').style.display='flex'" style="width:100%">Quellen &amp; Rechte</button>
-  <div class="st">App-Version 5.8</div>
+  <div class="st">App-Version 5.9</div>
   <div class="st" id="who">–</div>
   <div class="st">Daten: © swisstopo, BAZL · Lufträume © openAIP · ADS-B © adsb.lol (ODbL) / airplanes.live · VFR-Verfahren, Meldepunkte, Platzfrequenzen © open flightmaps association</div>
 </div>
@@ -325,7 +331,7 @@ pre.nt{white-space:pre-wrap;font:11px/1.35 ui-monospace,Menlo,monospace;max-heig
 </div>
 <div id="info"></div>
 <div id="prof"><div class="ph"><b id="profT">Vertikalprofil</b><button id="profX">✕ Schliessen</button></div>
-<div class="lg"><span><i style="background:#c8a26a"></i>Gelände</span><span><i style="background:#14b8e6"></i>Luftraum (Farbe = Klasse/Typ)</span><span><i style="border:2px dashed #ccc;background:none"></i>Untergrenze / inaktiv</span><span><i style="background:#ff2a2a"></i>Hindernis</span><span><i style="background:#2fd3ff;border-radius:50%"></i>Verkehr ±1.5 NM</span><span><i style="background:#ff4fd8"></i>Du / Flugweg</span><span><i style="background:#00e5ff"></i>Profillinie auf Karte</span></div>
+<div class="lg"><span><i style="background:#c8a26a"></i>Gelände</span><span><i style="background:#14b8e6"></i>Luftraum (Farbe = Klasse/Typ)</span><span><i style="border:2px dashed #ccc;background:none"></i>Untergrenze / inaktiv</span><span><i style="background:#ff2a2a"></i>Hindernis</span><span><i style="background:#2fd3ff;border-radius:50%"></i>Verkehr ±1.5 NM</span><span><i style="background:#ff1f1f"></i>Du / Flugweg</span><span><i style="background:#00e5ff"></i>Profillinie auf Karte</span></div>
 <div class="st" id="profS" style="padding:0 10px"></div><canvas id="profC"></canvas></div>
 <div id="asp"><h4>Lufträume</h4><div class="row">Position wählen (GPS oder Demo-Flug), um Luftraum-Info zu sehen.</div></div>
 
@@ -348,7 +354,7 @@ const dKey = n => new URL('__data/' + n + '.json', location.href).href;
 async function dataPut(n, obj){ if (!hasCache) return; const body = JSON.stringify(obj); const c = await caches.open('smm-data');
   await c.put(dKey(n), new Response(body, { headers: { 'Content-Type': 'application/json' } })); }
 async function dataGet(n){ if (!hasCache) return null; try { const c = await caches.open('smm-data'); const r = await c.match(dKey(n)); return r ? await r.json() : null; } catch(e){ return null; } }
-const APP_VERSION = '5.8';
+const APP_VERSION = '5.9';
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
@@ -1245,25 +1251,30 @@ later(() => setTrf(trfOn), 4000, 'traffic');
 
 // ---------- Eigene Position ----------
 const trail = [];
-const arrowSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M32 4 L38 26 L60 36 L60 41 L38 36 L36 52 L44 58 L44 61 L32 58 L20 61 L20 58 L28 52 L26 36 L4 41 L4 36 L26 26 Z" fill="#ff4fd8" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>');
+const arrowSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M32 4 L38 26 L60 36 L60 41 L38 36 L36 52 L44 58 L44 61 L32 58 L20 61 L20 58 L28 52 L26 36 L4 41 L4 36 L26 26 Z" fill="#ff1f1f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>');
 const ownPos = () => own.valid ? C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM) : undefined;
 let ownKind = CFG.ownType || 'light';
-const OWNCOL = C.Color.fromCssColorString('#ff2fd0');
+const OWNCOL = C.Color.fromCssColorString('#ff1f1f');
 const ownEnt = viewer.entities.add({ show: false, position: new C.CallbackProperty(ownPos, false),
   orientation: new C.CallbackProperty(() => { if (!own.valid) return undefined;
     const [pi, ro] = attitude(ownKind, own.gs, own.vs, own.turn || 0);
     return orient(ownPos(), own.trk, pi, ro); }, false),
-  model: (() => { const m = modelGfx(ownKind, () => OWNCOL, PHONE ? 64 : 84);
-    if (m){ m.colorBlendAmount = 0.8; m.silhouetteColor = C.Color.WHITE; m.silhouetteSize = 2; } return m; })(),
+  model: (() => { const m = modelGfx(ownKind, () => OWNCOL, PHONE ? 80 : 100);
+    if (m){ m.colorBlendAmount = 0.9; m.silhouetteColor = C.Color.WHITE; m.silhouetteSize = 3; } return m; })(),
   // Punkt, der auch hinter Gelände sichtbar bleibt
-  point: { pixelSize: 9, color: C.Color.fromCssColorString('#ff4fd8'), outlineColor: C.Color.WHITE, outlineWidth: 2,
+  point: { pixelSize: 12, color: OWNCOL, outlineColor: C.Color.WHITE, outlineWidth: 3,
     disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 120000) },
   billboard: { image: arrowSvg, width: 48, height: 48, alignedAxis: C.Cartesian3.UNIT_Z,
     distanceDisplayCondition: new C.DistanceDisplayCondition(120000, 1e7),
     rotation: new C.CallbackProperty(() => -C.Math.toRadians(own.trk), false), disableDepthTestDistance: Number.POSITIVE_INFINITY } });
-const dropLine = viewer.entities.add({ show: false, polyline: { width: 2.5, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.7),
+const ringSvg = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><circle cx="48" cy="48" r="40" fill="none" stroke="#fff" stroke-width="9" opacity=".85"/><circle cx="48" cy="48" r="40" fill="none" stroke="#ff1f1f" stroke-width="5"/></svg>');
+const ownRing = viewer.entities.add({ show: false, position: new C.CallbackProperty(ownPos, false),
+  billboard: { image: ringSvg, width: 72, height: 72, disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    scale: new C.CallbackProperty(() => 0.85 + 0.15 * Math.sin(performance.now() / 300), false),
+    distanceDisplayCondition: new C.DistanceDisplayCondition(0, 120000) } });
+const dropLine = viewer.entities.add({ show: false, polyline: { width: 3, material: OWNCOL.withAlpha(0.8),
   positions: slowCB(() => own.valid ? [ownPos(), C.Cartesian3.fromDegrees(own.lon, own.lat, own.gndM ?? 0)] : [], 250) } });
-const trailEnt = viewer.entities.add({ show: false, polyline: { width: 3, material: C.Color.fromCssColorString('#ff4fd8').withAlpha(0.8), positions: [] } });
+const trailEnt = viewer.entities.add({ show: false, polyline: { width: 3, material: OWNCOL.withAlpha(0.75), positions: [] } });
 const predEnt = viewer.entities.add({ show: false, polyline: { width: 2,
   material: new C.PolylineDashMaterialProperty({ color: C.Color.WHITE.withAlpha(0.8), dashLength: 10 }),
   positions: slowCB(() => { if (!own.valid) return [];
@@ -1280,7 +1291,7 @@ function updateOwn(lon, lat, altM, trk, gsKt){
   own.tT = now;
   setTimeout(recTick, 0);
   Object.assign(own, { lon, lat, altM, trk: (trk + 360) % 360, gs: gsKt, valid: true });
-  ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = true;
+  ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = true; ownRing.show = cam !== 'cockpit';
   const p = C.Cartesian3.fromDegrees(lon, lat, altM), lp = trail[trail.length - 1];
   if (!lp || C.Cartesian3.distance(lp, p) > 80){ trail.push(p); if (trail.length > 1500) trail.shift(); trailEnt.polyline.positions = trail.slice(); }
   const h = globe.getHeight(C.Cartographic.fromDegrees(lon, lat));
@@ -1920,7 +1931,7 @@ dcToUi();
 // ---------- Vertikalprofil ----------
 let prof = null, profBusy = false, profTerr = null;
 const profC = $('profC');
-const PCOL = { line: '#00e5ff', own: '#ff4fd8', terr: '#c8a26a' };
+const PCOL = { line: '#00e5ff', own: '#ff1f1f', terr: '#c8a26a' };
 // Profillinie auf der 3D-Karte (am Boden) + Start/Ende + Cursor
 const profLineEnt = viewer.entities.add({ show: false, polyline: { width: 6, clampToGround: true,
   material: new C.PolylineOutlineMaterialProperty({ color: C.Color.fromCssColorString(PCOL.line), outlineColor: C.Color.BLACK, outlineWidth: 2 }),
@@ -2150,11 +2161,12 @@ function setSrc(k){
       }
       prevFix = { lon: c.longitude, lat: c.latitude, t: pos.timestamp };
       // Geolocation-API: Höhe über WGS84-Ellipsoid
-      updateOwn(c.longitude, c.latitude, c.altitude != null ? c.altitude : 1000 + GEOID, trk ?? own.trk, gs ?? 0);
+      own.acc = c.accuracy; own.altAcc = c.altitudeAccuracy; own.noAlt = c.altitude == null;
+      updateOwn(c.longitude, c.latitude, c.altitude != null ? c.altitude : (own.gndM ?? 1000) + 2, trk ?? own.trk, gs ?? 0);
     }, e => { $('alerts').innerHTML = `<div class="al a">GPS-Fehler: ${esc(e.message)}</div>`; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   }
   if (k === 'demo'){ demoT = 0; trail.length = 0; trailEnt.polyline.positions = []; }
-  if (k === 'off'){ own.valid = false; ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = false; $('alerts').innerHTML = ''; }
+  if (k === 'off'){ own.valid = false; ownEnt.show = dropLine.show = trailEnt.show = predEnt.show = ownRing.show = false; $('alerts').innerHTML = ''; }
 }
 $('ownType').value = ownKind;
 $('ownType').onchange = e => { ownKind = e.target.value; CFG.ownType = ownKind; saveCfg(); if (ownEnt.model) ownEnt.model.uri = MODELS[ownKind]; };
@@ -2617,7 +2629,7 @@ function drawPanel(){
   const needle = (a, len, w, col) => { g.strokeStyle = col || '#fff'; g.lineWidth = w; g.lineCap = 'round';
     g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * len, Math.sin(a) * len); g.stroke(); };
   const num = (t, y) => { g.fillStyle = '#fff'; g.font = '700 20px sans-serif'; g.textAlign = 'center'; g.fillText(t, 0, y); };
-  const gs = own.valid ? own.gs : 0, alt = own.valid ? own.altM / FT : 0, vs = own.valid ? own.vs : 0, hdg = own.valid ? own.trk : 0;
+  const gs = own.valid ? own.gs : 0, alt = own.valid ? (own.altM - GEOID) / FT : 0, vs = own.valid ? own.vs : 0, hdg = own.valid ? own.trk : 0;
   // Fahrt (GS)
   dial(100, 'GS kt'); ticks(20, -Math.PI / 2, Math.PI * 1.8, 2);
   needle(-Math.PI / 2 + Math.PI * 1.8 * Math.min(gs, 200) / 200, R0 - 16, 4); num(Math.round(gs), -22); g.restore();
@@ -2647,13 +2659,39 @@ function drawPanel(){
     const l = i % 6 ? 10 : 18; g.beginPath(); g.moveTo(Math.cos(a) * (R0 - 4), Math.sin(a) * (R0 - 4)); g.lineTo(Math.cos(a) * (R0 - 4 - l), Math.sin(a) * (R0 - 4 - l)); g.stroke();
     if (i % 18 === 0){ g.save(); g.rotate(a + Math.PI / 2); g.fillStyle = '#fff'; g.font = '700 16px sans-serif'; g.textAlign = 'center'; g.fillText('NESW'[i / 18], 0, -R0 + 38); g.restore(); } }
   g.setTransform(1, 0, 0, 1, 0, 0); g.translate(900, 100);
-  g.fillStyle = '#ff2fd0'; g.beginPath(); g.moveTo(0, -30); g.lineTo(6, 6); g.lineTo(0, 2); g.lineTo(-6, 6); g.closePath(); g.fill();
+  g.fillStyle = '#ff1f1f'; g.beginPath(); g.moveTo(0, -30); g.lineTo(6, 6); g.lineTo(0, 2); g.lineTo(-6, 6); g.closePath(); g.fill();
   num(String(Math.round(hdg) % 360).padStart(3, '0') + '°', 40); g.restore();
 }
-setInterval(() => { if (cam === 'cockpit') try { drawPanel(); } catch(e){} }, 100);
+setInterval(() => { if (cam !== 'cockpit') return; try { drawPanel(); } catch(e){}
+  $('cockSt').textContent = !own.valid ? 'Warte auf GPS …' : (src === 'demo' ? 'Demo-Flug' : 'GPS') +
+    (own.acc ? ` ±${Math.round(own.acc)} m` : '') + ` · ${Math.round((own.altM - GEOID) / FT / 10) * 10} ft` + (own.noAlt ? ' (keine GPS-Höhe, Gelände)' : '') +
+    ` · Blick ${String(Math.round(smHdg ?? own.trk) % 360).padStart(3, '0')}° (${own.viewSrc || 'GPS-Kurs'})`; }, 250);
 
 // ---------- Kamera ----------
 let cam = 'chase', smHdg = null, smPi = 0, smRo = 0;
+// Gerätekompass (für die Blickrichtung, wenn man steht oder langsam ist)
+let compass = null, compassOn = false;
+const MAGVAR = 3;   // Missweisung Schweiz ca. +3° (Ost)
+function onOrient(e){
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading + MAGVAR;
+  else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha + MAGVAR;
+  if (h == null || isNaN(h)) return;
+  h = ((h + (screen.orientation ? screen.orientation.angle || 0 : (window.orientation || 0))) % 360 + 360) % 360;
+  compass = { h, t: performance.now() };
+}
+async function startCompass(){
+  if (compassOn) return; compassOn = true;
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission){ const p = await DeviceOrientationEvent.requestPermission(); if (p !== 'granted'){ compassOn = false; return; } } } catch(e){ compassOn = false; return; }
+  addEventListener('deviceorientationabsolute', onOrient, true);
+  addEventListener('deviceorientation', onOrient, true);
+}
+// Blickrichtung im Cockpit: über 25 kt GPS-Kurs, sonst Kompass (falls vorhanden)
+function viewDir(){
+  const fresh = compass && performance.now() - compass.t < 3000;
+  if (own.gs >= 25 || !fresh) return { h: own.trk, src: own.gs >= 25 ? 'GPS-Kurs' : 'GPS-Kurs (kein Kompass)' };
+  return { h: compass.h, src: 'Kompass' };
+}
 function setCam(k){
   cam = k;
   [['Chase','chase'],['Top','top'],['Cock','cockpit'],['Free','free']].forEach(([n, m]) => $('cam' + n).classList.toggle('on', m === k));
@@ -2661,13 +2699,51 @@ function setCam(k){
   $('cockpit').classList.toggle('on', ck);
   ownEnt.model && (ownEnt.model.show = !ck);
   if (ownEnt.point) ownEnt.point.show = !ck;
-  dropLine.polyline.show = !ck;
+  dropLine.polyline.show = !ck; ownRing.show = own.valid && !ck; predEnt.show = own.valid && !ck;
   if (viewer.camera.frustum) viewer.camera.frustum.fov = C.Math.toRadians(ck ? 80 : 60);
   if (k === 'free' || ck) viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
 }
-$('camChase').onclick = () => setCam('chase'); $('camTop').onclick = () => setCam('top'); $('camFree').onclick = () => setCam('free'); $('camCock').onclick = () => setCam('cockpit');
+$('camChase').onclick = () => setCam('chase'); $('camTop').onclick = () => setCam('top'); $('camFree').onclick = () => setCam('free'); $('camCock').onclick = () => { startCompass(); if (src !== 'gps' && src !== 'demo') setSrc('gps'); setCam('cockpit'); };
 $('rng').oninput = e => $('rngV').textContent = (e.target.value / 1000).toFixed(1).replace('.0', '') + ' km';
 $('pit').oninput = e => $('pitV').textContent = e.target.value + '°';
+// Menü in Kapitel gliedern
+const CHAPS = [
+  ['flug', 'Flug & Kamera', ['Positionsquelle', 'Kamera', 'Track-Aufzeichnung']],
+  ['karte', 'Karte & Anzeige', ['Karte', 'Darstellung']],
+  ['luft', 'Lufträume & Verfahren', ['Lufträume', 'VFR-Verfahren', 'NOTAM']],
+  ['gef', 'Verkehr, Hindernisse & Warnungen', ['Verkehr', 'Luftfahrthindernisse', 'Warnungen']],
+  ['daten', 'Daten & Leistung', ['Leistung', 'Offline-Paket']],
+  ['info', 'Info & Rechte', []]];
+(function buildMenu(){
+  const P = $('panel'), kids = [...P.children];
+  const home = document.createElement('div'); home.id = 'mHome'; home.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+  const back = document.createElement('div'); back.className = 'mback sec-off';
+  back.innerHTML = '<button id="mBack">‹ Menü</button><b id="mTitle"></b>';
+  P.prepend(back); P.prepend(home);
+  const secOf = el => { const h = el.querySelector(':scope > h3'); if (!h) return 'info';
+    const t = h.textContent; const c = CHAPS.find(c => c[2].some(n => t.startsWith(n))); return c ? c[0] : 'info'; };
+  kids.forEach(el => { el.dataset.ch = secOf(el); el.classList.add('sec-off'); });
+  for (const [k, name] of CHAPS){
+    const subs = kids.filter(el => el.dataset.ch === k).map(el => { const h = el.querySelector(':scope > h3'); return h ? h.textContent.replace(/\s*\(.*\)/, '') : ''; }).filter(Boolean);
+    const b = document.createElement('button'); b.className = 'chap';
+    b.innerHTML = `<b>${name} ›</b><span>${subs.join(' · ') || 'Hinweise, Quellen, Version, Abmelden'}</span>`;
+    b.onclick = () => openChap(k); home.appendChild(b);
+  }
+  function openChap(k){
+    home.classList.add('sec-off'); back.classList.remove('sec-off');
+    $('mTitle').textContent = CHAPS.find(c => c[0] === k)[1];
+    kids.forEach(el => el.classList.toggle('sec-off', el.dataset.ch !== k));
+    P.scrollTop = 0; try { sessionStorage.setItem('smm.ch', k); } catch(e){}
+  }
+  function showHome(){
+    home.classList.remove('sec-off'); back.classList.add('sec-off');
+    kids.forEach(el => el.classList.add('sec-off'));
+    P.scrollTop = 0; try { sessionStorage.removeItem('smm.ch'); } catch(e){}
+  }
+  $('mBack').onclick = showHome;
+  let last = null; try { last = sessionStorage.getItem('smm.ch'); } catch(e){}
+  if (last && CHAPS.some(c => c[0] === last)) openChap(last);
+})();
 $('toggle').onclick = () => $('panel').classList.toggle('hide');
 if (innerWidth < 700) $('panel').classList.add('hide');
 
@@ -2677,12 +2753,17 @@ scene.preRender.addEventListener(() => {
   if (src === 'demo') demoStep(dt);
   if (!own.valid || cam === 'free') return;
   if (smHdg === null) smHdg = own.trk;
-  const d = ((own.trk - smHdg + 540) % 360) - 180; smHdg = (smHdg + d * Math.min(1, dt * 3) + 360) % 360;
+  if (cam !== 'cockpit'){ const d = ((own.trk - smHdg + 540) % 360) - 180; smHdg = (smHdg + d * Math.min(1, dt * 3) + 360) % 360; }
   if (cam === 'cockpit'){
-    const [pi, ro] = attitude(ownKind, own.gs, own.vs, own.turn || 0);
+    const vd = viewDir(); own.viewSrc = vd.src;
+    const dh = ((vd.h - smHdg + 540) % 360) - 180; smHdg = (smHdg + dh * Math.min(1, dt * 4) + 360) % 360;
+    const air = own.gs >= 25;
+    const [pi, ro] = air ? attitude(ownKind, own.gs, own.vs, own.turn || 0) : [0, 0];
+    // Augenhöhe: GPS-Höhe, aber nie unter Gelände + 1.8 m
+    const eye = Math.max(own.altM + 1.5, (own.gndM ?? -1e4) + 1.8);
     smPi += (pi - smPi) * Math.min(1, dt * 2); smRo += (ro - smRo) * Math.min(1, dt * 2);
-    viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM + 1.5),
-      orientation: { heading: C.Math.toRadians(smHdg), pitch: C.Math.toRadians(smPi - 6), roll: C.Math.toRadians(smRo) } });
+    viewer.camera.setView({ destination: C.Cartesian3.fromDegrees(own.lon, own.lat, eye),
+      orientation: { heading: C.Math.toRadians(smHdg), pitch: C.Math.toRadians(smPi - (air ? 6 : 2)), roll: C.Math.toRadians(smRo) } });
     return;
   }
   const tgt = C.Cartesian3.fromDegrees(own.lon, own.lat, own.altM), range = Number($('rng').value);
